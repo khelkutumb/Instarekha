@@ -47,6 +47,10 @@ describe("insta rekha navigation", () => {
     fireEvent.change(input!, { target: { files: [followers, following, incoming] } });
     expect(await screen.findByText("Analysis completed")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("link", { name: /View results/ }));
+    const chartLabels = container.querySelector(".chart-labels");
+    expect(chartLabels?.textContent).toBe("FollowersFollowing");
+    expect(container.querySelector(".bar-track")).toHaveAttribute("aria-label", "Followers: 1");
+    expect(container.querySelector(".bar-track.secondary")).toHaveAttribute("aria-label", "Following: 1");
     fireEvent.click(await screen.findByRole("link", { name: "Incoming requests" }));
     fireEvent.click(await screen.findByRole("checkbox", { name: "Select requester" }));
     fireEvent.click(screen.getByRole("link", { name: /Custom selection/ }));
