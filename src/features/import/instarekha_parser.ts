@@ -193,6 +193,7 @@ export async function parseInstagramFiles(files: File[]): Promise<InstarekhaAnal
 
   return compareInstagramLists({
     ...grouped,
+    warnings,
     pendingIncomingAvailable: sources.some((source) => source.kind === "pendingIncoming"),
     pendingOutgoingAvailable: sources.some((source) => source.kind === "pendingOutgoing"),
   });
