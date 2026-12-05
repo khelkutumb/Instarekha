@@ -65,15 +65,17 @@ function ThemeToggle({theme,onToggle}:{theme:Theme;onToggle:()=>void}) {
 }
 function Header({theme,onToggle}:{theme:Theme;onToggle:()=>void}) {
   const [menu,setMenu]=useState(false);
+  const location=useLocation();
+  useEffect(()=>{setMenu(false);},[location.pathname]);
   return <header className="site-header"><div className="header-inner">
     <Brand/>
     <nav className={menu?"main-nav open":"main-nav"} aria-label="Main navigation">
       <NavLink to="/" end>Home</NavLink>
       <NavLink to="/analyze">Analyze</NavLink>
-      <div className="nav-dropdown"><button onClick={()=>setMenu(v=>!v)}>Guides <ChevronDown size={14}/></button><div className="dropdown-menu"><Link to="/how-it-works">How it works</Link><Link to="/guides/download-instagram-data">Download Instagram data</Link><Link to="/guides/followers-vs-following">Followers vs following</Link></div></div>
-      <div className="nav-dropdown"><button onClick={()=>setMenu(v=>!v)}>More <ChevronDown size={14}/></button><div className="dropdown-menu"><Link to="/privacy-security">Privacy & security</Link><Link to="/faq">FAQ</Link><Link to="/about">About</Link><Link to="/contact">Contact</Link></div></div>
+      <div className="nav-dropdown"><button type="button" aria-haspopup="true">Guides <ChevronDown size={14}/></button><div className="dropdown-menu"><Link to="/how-it-works">How it works</Link><Link to="/guides/download-instagram-data">Download Instagram data</Link><Link to="/guides/followers-vs-following">Followers vs following</Link></div></div>
+      <div className="nav-dropdown"><button type="button" aria-haspopup="true">More <ChevronDown size={14}/></button><div className="dropdown-menu"><Link to="/privacy-security">Privacy & security</Link><Link to="/faq">FAQ</Link><Link to="/about">About</Link><Link to="/contact">Contact</Link></div></div>
     </nav>
-    <div className="header-actions"><ThemeToggle theme={theme} onToggle={onToggle}/><Link className="button button-dark button-small" to="/analyze">Get started <ArrowRight size={15}/></Link><button className="icon-button mobile-menu" onClick={()=>setMenu(v=>!v)} aria-label="Toggle menu">{menu?<X/>:<Menu/>}</button></div>
+    <div className="header-actions"><ThemeToggle theme={theme} onToggle={onToggle}/><Link className="button button-dark button-small" to="/analyze">Get started <ArrowRight size={15}/></Link><button className="icon-button mobile-menu" onClick={()=>setMenu(v=>!v)} aria-label="Toggle menu" aria-expanded={menu}>{menu?<X/>:<Menu/>}</button></div>
   </div></header>;
 }
 function Footer() {
@@ -92,10 +94,12 @@ function App() {
     <Routes>
       <Route path="/" element={<HomePage/>}/>
       <Route path="/analyze" element={<AnalyzerPage/>}/>
+      <Route path="/analyze/import" element={<AnalyzerPage/>}/>
+      <Route path="/analyze/results" element={<AnalyzerPage/>}/>
       <Route path="/analyze/:category" element={<CategoryPage/>}/>
       <Route path="/analyze/pending/:direction" element={<CategoryPage/>}/>
       {contentPages.map(page=><Route key={page.path} path={page.path} element={<ContentPage title={page.title} description={page.description} path={page.path}/>}/>)}
-      <Route path="*" element={<ContentPage title="Page not found" description="The page you're looking for doesn't exist." path="/404"/>}/>
+      <Route path="*" element={<NotFoundPage/>}/>
     </Routes><Footer/></div></AnalysisContext.Provider>;
 }
 
@@ -143,7 +147,7 @@ function Dashboard({analysis,onReset}:{analysis:InstarekhaAnalysis;onReset:()=>v
   const pending=analysis.pendingIncoming.length+analysis.pendingOutgoing.length;
   return <main className="workspace"><Sidebar/><section className="workspace-main"><div className="success-banner"><span><Check size={18}/></span><div><b>Analysis completed</b><p>Your export has been processed in this browser.</p></div><span className="snapshot-label">Snapshot · not live data</span></div><div className="page-title-row"><div><span className="eyebrow eyebrow-soft">Your overview</span><h1>Analysis dashboard</h1><p>Review the relationships found in your Instagram export.</p></div><button className="button button-outline" onClick={()=>setConfirmReset(true)}><Trash2 size={15}/> Reset data</button></div>
     <div className="stats-grid">{stats.map(([label,value,Icon,path])=><Link key={path} to={path==="unique"?"/analyze/unique":`/analyze/${path}`} className="stat-card"><span className="stat-icon"><Icon size={21}/></span><span className="stat-value">{value.toLocaleString()}</span><span className="stat-label">{label}</span><ArrowRight className="stat-arrow" size={16}/></Link>)}{(analysis.pendingIncomingAvailable||analysis.pendingOutgoingAvailable)&&<Link to="/analyze/pending" className="stat-card"><span className="stat-icon"><Clock3 size={21}/></span><span className="stat-value">{pending.toLocaleString()}</span><span className="stat-label">Pending requests</span><ArrowRight className="stat-arrow" size={16}/></Link>}</div>
-    <div className="dashboard-grid"><article className="panel overview-panel"><div className="panel-heading"><div><BarChart3/><h2>Relationship overview</h2></div><span className="snapshot-label">Export snapshot</span></div><div className="bar-chart"><div className="chart-labels"><span>Following</span><span>Followers</span></div><div className="bar-track"><div style={{width:`${analysis.followers.length?100:0}%`}}/><span>{analysis.followers.length.toLocaleString()}</span></div><div className="bar-track secondary"><div style={{width:`${analysis.followers.length?Math.min(100,analysis.following.length/Math.max(1,analysis.followers.length)*100):analysis.following.length?100:0}%`}}/><span>{analysis.following.length.toLocaleString()}</span></div></div><p className="muted small">These totals come from the files you selected. They are not live Instagram counts.</p></article><article className="panel insight-panel"><div className="panel-heading"><div><BarChart3/><h2>Quick insights</h2></div></div><ul><li><Users/> <span>You have <b>{analysis.followers.length.toLocaleString()}</b> followers in this export.</span></li><li><UserPlus/> <span>You follow <b>{analysis.following.length.toLocaleString()}</b> accounts.</span></li><li><Heart/> <span><b>{analysis.mutual.length.toLocaleString()}</b> relationships are mutual.</span></li><li><UserRoundX/> <span><b>{analysis.notFollowingBack.length.toLocaleString()}</b> accounts don't follow you back.</span></li></ul></article></div>
+    <div className="dashboard-grid"><article className="panel overview-panel"><div className="panel-heading"><div><BarChart3/><h2>Relationship overview</h2></div><span className="snapshot-label">Export snapshot</span></div><div className="bar-chart"><div className="chart-labels"><span>Followers</span><span>Following</span></div><div className="bar-track" role="img" aria-label={`Followers: ${analysis.followers.length.toLocaleString()}`}><div style={{width:`${analysis.followers.length?100:0}%`}}/><span>{analysis.followers.length.toLocaleString()}</span></div><div className="bar-track secondary" role="img" aria-label={`Following: ${analysis.following.length.toLocaleString()}`}><div style={{width:`${analysis.followers.length?Math.min(100,analysis.following.length/Math.max(1,analysis.followers.length)*100):analysis.following.length?100:0}%`}}/><span>{analysis.following.length.toLocaleString()}</span></div></div><p className="muted small">These totals come from the files you selected. They are not live Instagram counts.</p></article><article className="panel insight-panel"><div className="panel-heading"><div><BarChart3/><h2>Quick insights</h2></div></div><ul><li><Users/> <span>You have <b>{analysis.followers.length.toLocaleString()}</b> followers in this export.</span></li><li><UserPlus/> <span>You follow <b>{analysis.following.length.toLocaleString()}</b> accounts.</span></li><li><Heart/> <span><b>{analysis.mutual.length.toLocaleString()}</b> relationships are mutual.</span></li><li><UserRoundX/> <span><b>{analysis.notFollowingBack.length.toLocaleString()}</b> accounts don't follow you back.</span></li></ul></article></div>
     <div className="dashboard-actions"><Link className="button button-dark full-width" to="/analyze/not-following-back"><Users size={17}/> Review accounts not following back <ArrowRight size={17}/></Link><button className="button button-outline full-width" onClick={()=>exportReport(analysis)}><Download size={17}/> Download complete report</button></div>
     <AdPlaceholder/>{analysis.warnings.length>0&&<div className="warning-panel"><Info/><div><b>Import notes</b>{analysis.warnings.map(w=><p key={w}>{w}</p>)}</div></div>}
     {confirmReset&&<div className="modal-backdrop"><div className="modal"><button className="modal-close" onClick={()=>setConfirmReset(false)}><X/></button><h2>Reset and delete analysis?</h2><p>This clears the imported lists and results from this page's application memory. Your original files on your device are not affected.</p><div className="modal-actions"><button className="button button-outline" onClick={()=>setConfirmReset(false)}>Cancel</button><button className="button button-dark" onClick={onReset}>Delete analysis</button></div></div></div>}
@@ -227,6 +231,11 @@ function ComparisonPage({analysis}:{analysis:InstarekhaAnalysis}) {
     <p className="muted small">These are differences between two export snapshots, not a live activity log. Missing, partial or differently scoped exports can make a difference appear larger or smaller than the actual change.</p>
     <button className="button button-outline" onClick={()=>setOlder(null)}>Delete older snapshot</button>
   </div>}</div></main>;
+}
+
+function NotFoundPage() {
+  usePageMeta("Page not found","The page you are looking for does not exist.","/404");
+  return <main className="content-page"><span className="eyebrow eyebrow-soft">404 · Not found</span><h1>We couldn't find that page.</h1><p className="content-lead">The link may be outdated or the address may be incorrect.</p><div className="hero-buttons"><Link className="button button-dark" to="/">Go to homepage <ArrowRight size={16}/></Link><Link className="button button-outline" to="/analyze">Open analyzer</Link></div></main>;
 }
 
 function ContentPage({title,description,path}:{title:string;description:string;path:string}) {
