@@ -35,6 +35,8 @@ type AppContext = { analysis: InstarekhaAnalysis | null; setAnalysis: (value: In
 import { createContext, useContext } from "react";
 const AnalysisContext = createContext<AppContext | null>(null);
 function useAnalysis() { const value = useContext(AnalysisContext); if (!value) throw new Error("Analysis context missing"); return value; }
+function usePageMeta(title:string,description:string,path:string) { useEffect(()=>{document.title=`${title} | insta rekha`;const meta=document.querySelector('meta[name="description"]');if(meta)meta.setAttribute("content",description);const canonical=document.querySelector('link[rel="canonical"]');if(canonical)canonical.setAttribute("href",`https://instarekha.pages.dev${path}`);const ogTitle=document.querySelector('meta[property="og:title"]');if(ogTitle)ogTitle.setAttribute("content",`${title} | insta rekha`);const ogDescription=document.querySelector('meta[property="og:description"]');if(ogDescription)ogDescription.setAttribute("content",description);},[title,description,path]); }
+function AdPlaceholder() { return <div className="ad-placeholder" aria-label="Advertisement placement reserved"><span>Advertisement</span></div>; }
 
 function Brand({compact=false}:{compact?:boolean}) {
   return <Link to="/" className="brand" aria-label="insta rekha home">
@@ -82,6 +84,7 @@ function App() {
 }
 
 function HomePage() {
+  usePageMeta("Instagram followers analyzer","Compare Instagram followers and following privately in your browser. No login or password required.","/");
   const {analysis,setAnalysis}=useAnalysis();
   const [busy,setBusy]=useState(false),[error,setError]=useState("");
   const inputRef=useRef<HTMLInputElement>(null);
@@ -100,6 +103,7 @@ function HomePage() {
 }
 
 function AnalyzerPage() {
+  usePageMeta("Analyze Instagram followers","Upload your Instagram data export to compare followers, following and mutual relationships privately.","/analyze");
   const {analysis,setAnalysis,reset}=useAnalysis();
   const [files,setFiles]=useState<File[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState("");
   const input=useRef<HTMLInputElement>(null);
@@ -110,6 +114,7 @@ function AnalyzerPage() {
 }
 
 function Dashboard({analysis,onReset}:{analysis:InstarekhaAnalysis;onReset:()=>void}) {
+  usePageMeta("Analysis dashboard","Review your Instagram follower and following relationship snapshot.","/analyze");
   const [confirmReset,setConfirmReset]=useState(false);
   const stats=[
     ["Total followers",analysis.followers.length,Users,"followers"],
@@ -124,7 +129,7 @@ function Dashboard({analysis,onReset}:{analysis:InstarekhaAnalysis;onReset:()=>v
     <div className="stats-grid">{stats.map(([label,value,Icon,path])=><Link key={path} to={path==="unique"?"/analyze/unique":`/analyze/${path}`} className="stat-card"><span className="stat-icon"><Icon size={21}/></span><span className="stat-value">{value.toLocaleString()}</span><span className="stat-label">{label}</span><ArrowRight className="stat-arrow" size={16}/></Link>)}{(analysis.pendingIncomingAvailable||analysis.pendingOutgoingAvailable)&&<Link to="/analyze/pending" className="stat-card"><span className="stat-icon"><Clock3 size={21}/></span><span className="stat-value">{pending.toLocaleString()}</span><span className="stat-label">Pending requests</span><ArrowRight className="stat-arrow" size={16}/></Link>}</div>
     <div className="dashboard-grid"><article className="panel overview-panel"><div className="panel-heading"><div><BarChart3/><h2>Relationship overview</h2></div><span className="snapshot-label">Export snapshot</span></div><div className="bar-chart"><div className="chart-labels"><span>Following</span><span>Followers</span></div><div className="bar-track"><div style={{width:`${analysis.followers.length?100:0}%`}}/><span>{analysis.followers.length.toLocaleString()}</span></div><div className="bar-track secondary"><div style={{width:`${analysis.followers.length?Math.min(100,analysis.following.length/Math.max(1,analysis.followers.length)*100):analysis.following.length?100:0}%`}}/><span>{analysis.following.length.toLocaleString()}</span></div></div><p className="muted small">These totals come from the files you selected. They are not live Instagram counts.</p></article><article className="panel insight-panel"><div className="panel-heading"><div><BarChart3/><h2>Quick insights</h2></div></div><ul><li><Users/> <span>You have <b>{analysis.followers.length.toLocaleString()}</b> followers in this export.</span></li><li><UserPlus/> <span>You follow <b>{analysis.following.length.toLocaleString()}</b> accounts.</span></li><li><Heart/> <span><b>{analysis.mutual.length.toLocaleString()}</b> relationships are mutual.</span></li><li><UserRoundX/> <span><b>{analysis.notFollowingBack.length.toLocaleString()}</b> accounts don't follow you back.</span></li></ul></article></div>
     <div className="dashboard-actions"><Link className="button button-dark full-width" to="/analyze/not-following-back"><Users size={17}/> Review accounts not following back <ArrowRight size={17}/></Link><button className="button button-outline full-width" onClick={()=>exportReport(analysis)}><Download size={17}/> Download complete report</button></div>
-    {analysis.warnings.length>0&&<div className="warning-panel"><Info/><div><b>Import notes</b>{analysis.warnings.map(w=><p key={w}>{w}</p>)}</div></div>}
+    <AdPlaceholder/>{analysis.warnings.length>0&&<div className="warning-panel"><Info/><div><b>Import notes</b>{analysis.warnings.map(w=><p key={w}>{w}</p>)}</div></div>}
     {confirmReset&&<div className="modal-backdrop"><div className="modal"><button className="modal-close" onClick={()=>setConfirmReset(false)}><X/></button><h2>Reset and delete analysis?</h2><p>This clears the imported lists and results from this page's application memory. Your original files on your device are not affected.</p><div className="modal-actions"><button className="button button-outline" onClick={()=>setConfirmReset(false)}>Cancel</button><button className="button button-dark" onClick={onReset}>Delete analysis</button></div></div></div>}
   </section></main>;
 }
@@ -148,6 +153,7 @@ function Sidebar() {
 function CategoryPage() {
   const {analysis,selected,setSelected}=useAnalysis();
   const {category="",direction=""}=useParams();
+  usePageMeta("Instagram relationship lists","Search, filter and export Instagram follower relationship lists.","/analyze/"+category+(direction?"/"+direction:""));
   const [query,setQuery]=useState(""),[sort,setSort]=useState("asc"),[filter,setFilter]=useState("all"),[page,setPage]=useState(1),[copyField,setCopyField]=useState("username"),[exportField,setExportField]=useState<"both"|"username"|"url">("both");
   const [notice,setNotice]=useState("");
   if(!analysis)return <AnalyzerPage/>;
@@ -177,7 +183,7 @@ function CategoryPage() {
     <div className="account-list">{pageRecords.map(account=><article className="account-row" key={account.username}><input aria-label={`Select ${account.username}`} type="checkbox" checked={selected.includes(account.username)} onChange={()=>toggle(account.username)}/><div className="avatar-placeholder">{account.username.slice(0,1).toUpperCase()}</div><div className="account-meta"><b>{account.username}</b><span>{account.profileUrl}</span></div><a className="button button-outline button-small" href={account.profileUrl} target="_blank" rel="noopener noreferrer">Open profile <ExternalLink size={13}/></a><button className="icon-button" onClick={()=>void copy(account.username)} aria-label={`Copy username ${account.username}`}><Copy size={16}/></button><button className="icon-button" onClick={()=>void copy(account.profileUrl)} aria-label={`Copy profile URL for ${account.username}`}><ExternalLink size={15}/></button></article>)}
     {!filtered.length&&<div className="empty-state"><Search size={26}/><b>No accounts found</b><p>Try a different search or filter.</p></div>}</div>
     <div className="list-footer"><span>Showing {pageRecords.length.toLocaleString()} of {filtered.length.toLocaleString()} filtered accounts</span><div className="pagination-actions"><button className="button button-outline button-small" disabled={page<=1} onClick={()=>setPage(p=>Math.max(1,p-1))}>Previous</button><span>Page {page} of {pageCount}</span><button className="button button-outline button-small" disabled={page>=pageCount} onClick={()=>setPage(p=>Math.min(pageCount,p+1))}>Next</button><button className="button button-outline button-small" onClick={()=>currentExport(filtered,"txt")} disabled={!filtered.length}>Download TXT</button><button className="button button-outline button-small" onClick={()=>currentExport(filtered,"csv")} disabled={!filtered.length}>Download CSV</button><button className="button button-outline button-small" onClick={()=>currentExport(filtered,"json")} disabled={!filtered.length}>Download JSON</button></div></div>
-    {notice&&<div className="toast" role="status">{notice}<button onClick={()=>setNotice("")}><X size={14}/></button></div>}
+    <AdPlaceholder/>{notice&&<div className="toast" role="status">{notice}<button onClick={()=>setNotice("")}><X size={14}/></button></div>}
   </section></main>;
 }
 
@@ -217,7 +223,7 @@ function ContentPage({title,description,path}:{title:string;description:string;p
     "/terms":<><p>Use insta rekha only with data you are authorized to access. You are responsible for reviewing exported data and complying with Instagram's terms and applicable laws.</p><p>The service provides analysis of an export snapshot and does not guarantee that the export is complete or current. Do not use the service to harass, target or otherwise harm people.</p></>,
     "/disclaimer":<><p>insta rekha is an independent tool and is not affiliated with, endorsed by, or sponsored by Instagram or Meta.</p><p>Results are based solely on the user-provided export and are not live account data. Instagram may change its export formats and availability.</p></>,
   };
-  return <main className="content-page"><span className="eyebrow eyebrow-soft">insta rekha guide</span><h1>{title}</h1><p className="content-lead">{description}</p><article className="prose-card">{content[path]??<p>This page is being prepared.</p>}{path==="/faq"&&<p>Have more questions? <Link to="/contact">Contact us</Link>.</p>}</article><Link className="button button-dark" to="/analyze">Analyze your data <ArrowRight size={16}/></Link></main>;
+  return <main className="content-page"><span className="eyebrow eyebrow-soft">insta rekha guide</span><h1>{title}</h1><p className="content-lead">{description}</p><article className="prose-card">{content[path]??<p>This page is being prepared.</p>}{path==="/faq"&&<p>Have more questions? <Link to="/contact">Contact us</Link>.</p>}</article><AdPlaceholder/><Link className="button button-dark" to="/analyze">Analyze your data <ArrowRight size={16}/></Link></main>;
 }
 
 export default App;
