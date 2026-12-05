@@ -49,6 +49,14 @@ describe("Instagram export parser",()=>{
   expect(result.followers).toHaveLength(2);
   expect(result.following).toHaveLength(2);
  });
+ it("warns when a required relationship file yields no accounts",async()=>{
+  const result=await parseInstagramFiles([
+    new File(["[]"],"followers_1.json"),
+    new File([following],"following.json"),
+  ]);
+  expect(result.followers).toHaveLength(0);
+  expect(result.warnings.some(w=>w.includes("No accounts were extracted from followers_1.json"))).toBe(true);
+ });
  it("reports missing required files",async()=>{
   await expect(parseInstagramFiles([new File(["[]"],"followers_1.json")])).rejects.toThrow(/Both followers and following/);
  });
