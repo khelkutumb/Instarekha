@@ -65,15 +65,16 @@ function ThemeToggle({theme,onToggle}:{theme:Theme;onToggle:()=>void}) {
 }
 function Header({theme,onToggle}:{theme:Theme;onToggle:()=>void}) {
   const [menu,setMenu]=useState(false);
+  const [dropdown,setDropdown]=useState<"guides"|"more"|null>(null);
   const location=useLocation();
-  useEffect(()=>{setMenu(false);},[location.pathname]);
+  useEffect(()=>{setMenu(false);setDropdown(null);},[location.pathname]);
   return <header className="site-header"><div className="header-inner">
     <Brand/>
     <nav className={menu?"main-nav open":"main-nav"} aria-label="Main navigation">
       <NavLink to="/" end>Home</NavLink>
       <NavLink to="/analyze">Analyze</NavLink>
-      <div className="nav-dropdown"><button type="button" aria-haspopup="true">Guides <ChevronDown size={14}/></button><div className="dropdown-menu"><Link to="/how-it-works">How it works</Link><Link to="/guides/download-instagram-data">Download Instagram data</Link><Link to="/guides/followers-vs-following">Followers vs following</Link></div></div>
-      <div className="nav-dropdown"><button type="button" aria-haspopup="true">More <ChevronDown size={14}/></button><div className="dropdown-menu"><Link to="/privacy-security">Privacy & security</Link><Link to="/faq">FAQ</Link><Link to="/about">About</Link><Link to="/contact">Contact</Link></div></div>
+      <div className={"nav-dropdown"+(dropdown==="guides"?" expanded":"")}><button type="button" aria-haspopup="true" aria-expanded={dropdown==="guides"} onClick={()=>setDropdown(value=>value==="guides"?null:"guides")}>Guides <ChevronDown size={14}/></button><div className="dropdown-menu"><Link to="/how-it-works">How it works</Link><Link to="/guides/download-instagram-data">Download Instagram data</Link><Link to="/guides/followers-vs-following">Followers vs following</Link></div></div>
+      <div className={"nav-dropdown"+(dropdown==="more"?" expanded":"")}><button type="button" aria-haspopup="true" aria-expanded={dropdown==="more"} onClick={()=>setDropdown(value=>value==="more"?null:"more")}>More <ChevronDown size={14}/></button><div className="dropdown-menu"><Link to="/privacy-security">Privacy & security</Link><Link to="/faq">FAQ</Link><Link to="/about">About</Link><Link to="/contact">Contact</Link></div></div>
     </nav>
     <div className="header-actions"><ThemeToggle theme={theme} onToggle={onToggle}/><Link className="button button-dark button-small" to="/analyze">Get started <ArrowRight size={15}/></Link><button className="icon-button mobile-menu" onClick={()=>setMenu(v=>!v)} aria-label="Toggle menu" aria-expanded={menu}>{menu?<X/>:<Menu/>}</button></div>
   </div></header>;
