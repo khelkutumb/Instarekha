@@ -6,8 +6,12 @@ function downloadBlob(content: string, filename: string, type: string) {
   const anchor = document.createElement("a");
   anchor.href = url;
   anchor.download = filename;
+  anchor.style.display = "none";
+  document.body.appendChild(anchor);
   anchor.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  anchor.remove();
+  // Keep the object URL alive long enough for mobile browsers to start the download.
+  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
 function csvCell(value: string) {
