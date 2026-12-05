@@ -55,6 +55,15 @@ describe("Instagram export parser",()=>{
    new File([following],"following.json")
   ])).rejects.toThrow(/invalid or incomplete/);
  });
+ it("handles deeply nested JSON without recursive stack overflow",async()=>{
+  let nested: unknown = [{string_list_data:[{value:"deep_user"}]}];
+  for(let index=0;index<5000;index+=1) nested={child:nested};
+  const result=await parseInstagramFiles([
+   new File([JSON.stringify(nested)],"followers_1.json"),
+   new File([following],"following.json")
+  ]);
+  expect(result.followers.map(a=>a.username)).toEqual(["deep_user"]);
+ });
  it("recognises Instagram pending request filenames with apostrophes",async()=>{
   const pending = JSON.stringify([{string_list_data:[{value:"requester"}]}]);
   const result = await parseInstagramFiles([
