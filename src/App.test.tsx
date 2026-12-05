@@ -35,6 +35,13 @@ describe("insta rekha navigation", () => {
     expect(nav).not.toHaveClass("open");
   });
 
+  it("still renders when browser storage is unavailable", () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new DOMException("Storage disabled"); });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new DOMException("Storage disabled"); });
+    renderApp();
+    expect(screen.getByRole("heading", { name: /Understand your/ })).toBeInTheDocument();
+  });
+
   it("renders the documented import route", () => {
     renderApp("/analyze/import");
     expect(screen.getByRole("heading", { name: "Analyze your followers" })).toBeInTheDocument();
