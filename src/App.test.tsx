@@ -80,6 +80,11 @@ describe("insta rekha navigation", () => {
     expect(screen.getByRole("heading", { name: "Choose your Instagram export" })).toBeInTheDocument();
   });
 
+  it("renders a not-found page for invalid analyzer categories", () => {
+    renderApp("/analyze/not-a-real-category");
+    expect(screen.getByRole("heading", { name: "We couldn't find that page." })).toBeInTheDocument();
+  });
+
   it("renders a real not-found page for unknown routes", () => {
     renderApp("/this-route-does-not-exist");
     expect(screen.getByRole("heading", { name: "We couldn't find that page." })).toBeInTheDocument();
