@@ -19,6 +19,10 @@ describe("instarekha username normalization", () => {
     expect(normalizeUsername("")).toBeNull();
   });
 
+  it("accepts a profile URL where an export stores a URL instead of a username", () => {
+    expect(normalizeUsername("https://www.instagram.com/Example_User/")).toBe("example_user");
+  });
+
   it("extracts usernames only from Instagram profile URLs", () => {
     expect(usernameFromProfileUrl("https://www.instagram.com/Example_User/")).toBe("example_user");
     expect(usernameFromProfileUrl("https://example.com/Example_User")).toBeNull();
@@ -44,6 +48,18 @@ describe("instarekha relationship calculations", () => {
     });
     expect(result.followers).toHaveLength(2);
     expect(result.mutual).toHaveLength(1);
+  });
+
+  it("keeps the newest timestamp when duplicate accounts occur in split exports", () => {
+    const result = compareInstagramLists({
+      followers: [
+        { username: "alice", profileUrl: "https://www.instagram.com/alice/", timestamp: 10 },
+        { username: "ALICE", profileUrl: "https://www.instagram.com/alice/", timestamp: 30 },
+      ],
+      following: [],
+    });
+    expect(result.followers).toHaveLength(1);
+    expect(result.followers[0].timestamp).toBe(30);
   });
 
   it("keeps pending request categories separate", () => {
