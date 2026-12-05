@@ -30,7 +30,7 @@ const contentPages = [
 ];
 
 type Theme = "light" | "dark";
-type AppContext = { analysis: InstarekhaAnalysis | null; setAnalysis: (value: InstarekhaAnalysis | null) => void; reset: () => void };
+type AppContext = { analysis: InstarekhaAnalysis | null; setAnalysis: (value: InstarekhaAnalysis | null) => void; selected: string[]; setSelected: (value: string[] | ((previous: string[]) => string[])) => void; reset: () => void };
 
 import { createContext, useContext } from "react";
 const AnalysisContext = createContext<AppContext | null>(null);
@@ -62,7 +62,7 @@ function Footer() {
   return <footer className="site-footer"><div className="footer-inner"><div><Brand/><p className="muted small">Your Instagram connections, clearly understood.</p></div><div className="footer-links"><Link to="/privacy-policy">Privacy policy</Link><Link to="/terms">Terms</Link><Link to="/disclaimer">Disclaimer</Link><Link to="/contact">Contact</Link></div><p className="small muted">Not affiliated with Instagram or Meta.</p></div></footer>;
 }
 function App() {
-  const [analysis,setAnalysis]=useState<InstarekhaAnalysis|null>(null);
+  const [analysis,setAnalysis]=useState<InstarekhaAnalysis|null>(null);\n  const [selected,setSelected]=useState<string[]>([]);
   const [theme,setTheme]=useState<Theme>(()=>(localStorage.getItem("instarekha_theme") as Theme)||"light");
   const location=useLocation();
   useEffect(()=>{document.documentElement.dataset.theme=theme;localStorage.setItem("instarekha_theme",theme);},[theme]);
@@ -134,7 +134,7 @@ function Sidebar() {
     <NavLink to="/analyze" end className={({isActive})=>isActive?"side-link active":"side-link"}><BarChart3/> Dashboard</NavLink>
     <span className="side-label">Analysis pages</span>
     {navItems.slice(1).filter(([label])=>label!=="Pending Requests"||(analysis?.pendingIncomingAvailable||analysis?.pendingOutgoingAvailable)).map(([label,path,Icon])=><NavLink key={path} to={path} className={({isActive})=>isActive?"side-link active":"side-link"}><Icon/> {label}</NavLink>)}
-    {analysis?.pendingIncomingAvailable&&<NavLink to="/analyze/pending/incoming" className="side-link"><Clock3/> Incoming requests</NavLink>}
+    {selected.length>0&&<NavLink to="/analyze/selection" className="side-link"><ListChecks/> Custom selection ({selected.length})</NavLink>}\n    {analysis?.pendingIncomingAvailable&&<NavLink to="/analyze/pending/incoming" className="side-link"><Clock3/> Incoming requests</NavLink>}
     {analysis?.pendingOutgoingAvailable&&<NavLink to="/analyze/pending/outgoing" className="side-link"><Clock3/> Outgoing requests</NavLink>}
     <div className="sidebar-divider"/>
     <NavLink to="/analyze/compare" className="side-link"><ArrowLeftRight/> Compare snapshots</NavLink>
@@ -146,11 +146,11 @@ function Sidebar() {
 function CategoryPage() {
   const {analysis}=useAnalysis();
   const {category="",direction=""}=useParams();
-  const [query,setQuery]=useState(""),[sort,setSort]=useState("asc"),[filter,setFilter]=useState("all"),[selected,setSelected]=useState<string[]>([]),[page,setPage]=useState(1),[copyField,setCopyField]=useState("username"),[exportField,setExportField]=useState<"both"|"username"|"url">("both");
+  const [query,setQuery]=useState(""),[sort,setSort]=useState("asc"),[filter,setFilter]=useState("all"),[page,setPage]=useState(1),[copyField,setCopyField]=useState("username"),[exportField,setExportField]=useState<"both"|"username"|"url">("both");
   const [notice,setNotice]=useState("");
   if(!analysis)return <AnalyzerPage/>;
   const key=category||"pending";
-  const data:Record<string,InstarekhaAccount[]>={followers:analysis.followers,following:analysis.following,mutual:analysis.mutual,"not-following-back":analysis.notFollowingBack,"not-followed-back":analysis.youDontFollowBack,unique:analysis.unique,"pending-incoming":analysis.pendingIncoming,"pending-outgoing":analysis.pendingOutgoing};
+  const data:Record<string,InstarekhaAccount[]>={followers:analysis.followers,following:analysis.following,mutual:analysis.mutual,"not-following-back":analysis.notFollowingBack,"not-followed-back":analysis.youDontFollowBack,unique:analysis.unique,selection:analysis.unique.filter(a=>selected.includes(a.username)),"pending-incoming":analysis.pendingIncoming,"pending-outgoing":analysis.pendingOutgoing};
   let records=data[key]??[];
   if(key==="pending")records=[...analysis.pendingIncoming,...analysis.pendingOutgoing];
   const titles:Record<string,string>={followers:"All followers",following:"All following",mutual:"Mutual followers","not-following-back":"Not following back","not-followed-back":"You don't follow back",unique:"Unique accounts","pending":"Pending requests","pending-incoming":"Pending incoming requests","pending-outgoing":"Pending outgoing requests"};
