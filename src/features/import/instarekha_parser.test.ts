@@ -24,10 +24,13 @@ describe("Instagram export parser",()=>{
   const result=await parseInstagramFiles([
    new File([followers],"followers_1.json"),
    new File([JSON.stringify([{string_list_data:[{value:"dana"}]}])],"followers_2.json"),
-   new File([following],"following.json")
+   new File([following],"following_1.json"),
+   new File([JSON.stringify([{string_list_data:[{value:"erin"}]}])],"following_2.json")
   ]);
   expect(result.followers.map(a=>a.username)).toEqual(["alice","bob","dana"]);
-  expect(result.warnings.some(w=>w.includes("Combined 2"))).toBe(true);
+  expect(result.following.map(a=>a.username)).toEqual(["alice","carol","erin"]);
+  expect(result.warnings.some(w=>w.includes("Combined 2 follower export files"))).toBe(true);
+  expect(result.warnings.some(w=>w.includes("Combined 2 following export files"))).toBe(true);
  });
  it("parses compatible HTML exports without executing markup",async()=>{
   const html='<html><body><a href="https://www.instagram.com/alice/">alice</a><a href="https://www.instagram.com/bob/">bob</a><script>window.__bad=true</script></body></html>';
