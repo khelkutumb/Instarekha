@@ -30,10 +30,10 @@ function classifyExportPath(path: string): { kind: ExportKind; format: "json" | 
 
   // Instagram has used apostrophes in these filenames (for example,
   // follow_requests_you've_received.json). Strip them before matching.
-  if (/(follow_requests_you_received|incoming.*(request|follow)|pending.*incoming)/.test(name)) {
+  if (/(follow_requests_you(?:ve)?_received|incoming.*(request|follow)|pending.*incoming)/.test(name)) {
     return { kind: "pendingIncoming", format: extension };
   }
-  if (/(follow_requests_you_sent|pending_follow_requests|recent_follow_requests|outgoing.*(request|follow)|pending.*outgoing)/.test(name)) {
+  if (/(follow_requests_you(?:ve)?_sent|pending_follow_requests|recent_follow_requests|outgoing.*(request|follow)|pending.*outgoing)/.test(name)) {
     return { kind: "pendingOutgoing", format: extension };
   }
   return null;
