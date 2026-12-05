@@ -8,6 +8,7 @@ function downloadBlob(content:string,filename:string,type:string) {
   URL.revokeObjectURL(url);
 }
 function csvCell(value:string){return `"${value.replaceAll('"','""')}"`;}
+export function serializeAccountsCsv(accounts:InstarekhaAccount[],field:"both"|"username"|"url"="both") {\n const header=field==="username"?"username":field==="url"?"profile_url":"username,profile_url,timestamp";\n const body=accounts.map(a=>field==="username"?csvCell(a.username):field==="url"?csvCell(a.profileUrl):[a.username,a.profileUrl,a.timestamp??""].map(v=>csvCell(String(v))).join(",")).join("\\r\\n");\n return `${header}\\r\\n${body}`;\n}
 export function exportAccounts(accounts:InstarekhaAccount[],base:string,format:"txt"|"csv"|"json",field:"both"|"username"|"url"="both") {
   const rows=accounts.map(a=>field==="username"?a.username:field==="url"?a.profileUrl:{username:a.username,profileUrl:a.profileUrl,...(a.timestamp?{timestamp:a.timestamp}:{})});
   if(format==="txt")downloadBlob(accounts.map(a=>field==="url"?a.profileUrl:a.username).join("\n"),`${base}.txt`,"text/plain;charset=utf-8");
