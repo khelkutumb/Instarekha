@@ -85,6 +85,44 @@ describe("insta rekha navigation", () => {
     expect(screen.getByRole("heading", { name: "We couldn't find that page." })).toBeInTheDocument();
   });
 
+  it("sorts follower accounts by their export timestamps, newest first", async () => {
+    const { container } = renderApp();
+    const input = container.querySelector('input[type="file"]');
+    const followers = new File([JSON.stringify([
+      { string_list_data: [{ value: "alice", timestamp: 100 }] },
+      { string_list_data: [{ value: "bob", timestamp: 200 }] },
+    ])], "followers_1.json");
+    const following = new File([JSON.stringify([
+      { string_list_data: [{ value: "alice", timestamp: 300 }] },
+      { string_list_data: [{ value: "carol", timestamp: 400 }] },
+    ])], "following.json");
+    fireEvent.change(input!, { target: { files: [followers, following] } });
+    fireEvent.click(await screen.findByRole("link", { name: /View results/ }));
+    fireEvent.click(await screen.findByRole("link", { name: "All followers" }));
+    const names = Array.from(container.querySelectorAll(".account-meta b")).map(node => node.textContent);
+    expect(names.slice(0, 2)).toEqual(["bob", "alice"]);
+  });
+
+  it("renders all published information pages without falling through to 404", () => {
+    const pages = [
+      ["/how-it-works", "How it works"],
+      ["/guides/download-instagram-data", "Download your Instagram data"],
+      ["/guides/followers-vs-following", "Followers vs following"],
+      ["/privacy-security", "Privacy and security"],
+      ["/faq", "Frequently asked questions"],
+      ["/about", "About insta rekha"],
+      ["/contact", "Contact"],
+      ["/privacy-policy", "Privacy policy"],
+      ["/terms", "Terms and conditions"],
+      ["/disclaimer", "Disclaimer"],
+    ] as const;
+    for (const [path, heading] of pages) {
+      const view = renderApp(path);
+      expect(screen.getByRole("heading", { name: heading })).toBeInTheDocument();
+      view.unmount();
+    }
+  });
+
   it("renders a real not-found page for unknown routes", () => {
     renderApp("/this-route-does-not-exist");
     expect(screen.getByRole("heading", { name: "We couldn't find that page." })).toBeInTheDocument();
