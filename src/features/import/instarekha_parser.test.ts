@@ -6,10 +6,13 @@ const followers = JSON.stringify([{string_list_data:[{value:"alice",href:"https:
 const following = JSON.stringify({relationships_following:[{string_list_data:[{value:"alice",href:"https://www.instagram.com/alice/"}]},{string_list_data:[{value:"carol",href:"https://www.instagram.com/carol/"}]}]});
 
 describe("Instagram export parser",()=>{
- it("parses follower and following JSON files",async()=>{
+ it("parses follower and following JSON files while ignoring unrelated selected media",async()=>{
+  const unrelatedMedia=new File([""],"large-video.mp4",{type:"video/mp4"});
+  Object.defineProperty(unrelatedMedia,"size",{value:200*1024*1024});
   const result=await parseInstagramFiles([
    new File([followers],"followers_1.json",{type:"application/json"}),
-   new File([following],"following.json",{type:"application/json"})
+   new File([following],"following.json",{type:"application/json"}),
+   unrelatedMedia
   ]);
   expect(result.followers.map(a=>a.username)).toEqual(["alice","bob"]);
   expect(result.following.map(a=>a.username)).toEqual(["alice","carol"]);
