@@ -19,7 +19,7 @@ type ParsedSource = {
 const MAX_FILE_BYTES = 100 * 1024 * 1024;
 const MAX_ZIP_BYTES = 250 * 1024 * 1024;
 const MAX_TOTAL_UNCOMPRESSED_BYTES = 250 * 1024 * 1024;
-const MAX_ARCHIVE_ENTRIES = 5000;
+const MAX_ARCHIVE_ENTRIES = 25_000;
 
 function classifyExportPath(path: string): { kind: ExportKind; format: "json" | "html" } | null {
   const name = (path.split("/").pop()?.toLowerCase() ?? "").replace(/['’]/g, "");
