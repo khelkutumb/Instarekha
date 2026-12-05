@@ -123,25 +123,24 @@ async function readZip(file: File): Promise<ParsedSource[]> {
     throw new Error("This ZIP contains too many files. Extract it on your device and select the followers/following files manually.");
   }
 
-  // Check declared uncompressed sizes for every entry, not just recognised
-  // Instagram files. This prevents a ZIP containing a huge unrelated file
-  // from bypassing the archive budget.
+  // Only Instagram relationship files are extracted. Ignore unrelated media
+  // in the original archive, but enforce strict limits on every file we parse.
+  const supported = entries.filter((entry) => classifyExportPath(entry.name));
   let totalBytes = 0;
-  for (const entry of entries) {
+  for (const entry of supported) {
     const size = (entry as unknown as { _data?: { uncompressedSize?: number } })._data?.uncompressedSize;
     if (typeof size !== "number" || !Number.isFinite(size) || size < 0) {
       throw new Error("We couldn't safely verify the contents of this ZIP archive. Extract it on your device and select the followers/following files manually.");
     }
     if (size > MAX_FILE_BYTES) {
-      throw new Error("A file inside this ZIP is larger than the 100 MB per-file limit.");
+      throw new Error("A relationship file inside this ZIP is larger than the 100 MB per-file limit.");
     }
     totalBytes += size;
     if (totalBytes > MAX_TOTAL_UNCOMPRESSED_BYTES) {
-      throw new Error("The extracted data is too large to process safely in one session.");
+      throw new Error("The extracted relationship data is too large to process safely in one session.");
     }
   }
 
-  const supported = entries.filter((entry) => classifyExportPath(entry.name));
   const sources: ParsedSource[] = [];
   for (const entry of supported) {
     const classification = classifyExportPath(entry.name);
