@@ -99,11 +99,23 @@ function extractRecordsFromHtml(source: string): InstarekhaAccount[] {
   const parser = new DOMParser();
   const document = parser.parseFromString(source, "text/html");
   const results: InstarekhaAccount[] = [];
-  for (const anchor of Array.from(document.querySelectorAll("a[href]"))) {
+  // Instagram's exported relationship HTML uses the dedicated /_u/<username>
+  // link shape. Do not treat every Instagram link in the document as a
+  // relationship: headers, help links, embedded metadata and other page
+  // content can contain unrelated profile URLs.
+  for (const anchor of Array.from(document.querySelectorAll('a[href*="/_u/"]'))) {
     const href = anchor.getAttribute("href");
-    const username = usernameFromProfileUrl(href);
-    if (username) {
+    if (!href) continue;
+    try {
+      const url = new URL(href, "https://www.instagram.com");
+      if (!/(^|\\.)instagram\\.com$/i.test(url.hostname)) continue;
+      const segments = url.pathname.split("/").filter(Boolean);
+      if (segments.length !== 2 || segments[0].toLowerCase() !== "_u") continue;
+      const username = normalizeUsername(segments[1]);
+      if (!username) continue;
       results.push({ username, profileUrl: `https://www.instagram.com/${username}/` });
+    } catch {
+      // Ignore malformed or non-profile links in the export document.
     }
   }
   return results;
