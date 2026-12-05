@@ -62,7 +62,8 @@ function Footer() {
   return <footer className="site-footer"><div className="footer-inner"><div><Brand/><p className="muted small">Your Instagram connections, clearly understood.</p></div><div className="footer-links"><Link to="/privacy-policy">Privacy policy</Link><Link to="/terms">Terms</Link><Link to="/disclaimer">Disclaimer</Link><Link to="/contact">Contact</Link></div><p className="small muted">Not affiliated with Instagram or Meta.</p></div></footer>;
 }
 function App() {
-  const [analysis,setAnalysis]=useState<InstarekhaAnalysis|null>(null);\n  const [selected,setSelected]=useState<string[]>([]);
+  const [analysis,setAnalysis]=useState<InstarekhaAnalysis|null>(null);
+  const [selected,setSelected]=useState<string[]>([]);
   const [theme,setTheme]=useState<Theme>(()=>(localStorage.getItem("instarekha_theme") as Theme)||"light");
   const location=useLocation();
   useEffect(()=>{document.documentElement.dataset.theme=theme;localStorage.setItem("instarekha_theme",theme);},[theme]);
