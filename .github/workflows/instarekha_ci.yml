@@ -18,6 +18,7 @@ jobs:
         run: |
           npm audit --json > /tmp/instarekha-audit.json || true
           node -e "const r=require('/tmp/instarekha-audit.json'); for (const [n,v] of Object.entries(r.vulnerabilities||{})) console.log(n+' | '+v.severity+' | fix: '+JSON.stringify(v.fixAvailable))"
+      - run: npm run lint
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
