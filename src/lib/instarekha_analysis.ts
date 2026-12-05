@@ -22,7 +22,9 @@ export type InstarekhaAnalysis = {
 export function normalizeUsername(input: unknown): string | null {
   if (typeof input !== "string") return null;
   const value = input.trim().replace(/^@+/, "").replace(/\/$/, "");
-  if (!value || value.length > 30 || !/^[a-zA-Z0-9._]+$/.test(value)) return null;
+  if (!value) return null;
+  if (/^(https?:\/\/)?(www\.)?instagram\.com\//i.test(value)) return usernameFromProfileUrl(value);
+  if (value.length > 30 || !/^[a-zA-Z0-9._]+$/.test(value)) return null;
   return value.toLowerCase();
 }
 
@@ -50,12 +52,16 @@ export function deduplicateAccounts(accounts: InstarekhaAccount[]): InstarekhaAc
   for (const account of accounts) {
     const username = normalizeUsername(account.username);
     if (!username) continue;
-    if (!byUsername.has(username)) {
+    const existing = byUsername.get(username);
+    if (!existing) {
       byUsername.set(username, {
         username,
         profileUrl: toProfileUrl(username),
         ...(typeof account.timestamp === "number" ? { timestamp: account.timestamp } : {}),
       });
+    } else if (typeof account.timestamp === "number" && (!Number.isFinite(existing.timestamp) || account.timestamp > (existing.timestamp ?? 0))) {
+      // Keep the newest timestamp when duplicate records occur across split files.
+      existing.timestamp = account.timestamp;
     }
   }
   return [...byUsername.values()].sort((a, b) => a.username.localeCompare(b.username));
