@@ -178,8 +178,8 @@ function CategoryPage() {
   const [query,setQuery]=useState(""),[sort,setSort]=useState("recent"),[filter,setFilter]=useState("all"),[page,setPage]=useState(1),[copyField,setCopyField]=useState("username"),[exportField,setExportField]=useState<"both"|"username"|"url">("both"),[exportFormat,setExportFormat]=useState<"txt"|"csv"|"json">("csv");
   const [notice,setNotice]=useState("");
   useEffect(()=>{setQuery("");setSort("recent");setFilter("all");setPage(1);setNotice("");},[category,direction]);
-  if(!analysis)return <AnalyzerPage/>;
   const key=category||"pending";
+  if(!analysis)return <AnalyzerPage/>;
   const data:Record<string,InstarekhaAccount[]>={followers:analysis.followers,following:analysis.following,mutual:analysis.mutual,"not-following-back":analysis.notFollowingBack,"not-followed-back":analysis.youDontFollowBack,unique:analysis.unique,selection:deduplicateAccounts([...analysis.unique,...analysis.pendingIncoming,...analysis.pendingOutgoing]).filter(a=>selected.includes(a.username)),"pending-incoming":analysis.pendingIncoming,"pending-outgoing":analysis.pendingOutgoing};
   let records=data[key]??[];
   if(key==="pending")records=[...analysis.pendingIncoming,...analysis.pendingOutgoing];
