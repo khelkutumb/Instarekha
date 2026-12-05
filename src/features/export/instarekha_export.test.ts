@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { serializeAccountsCsv } from "./instarekha_export";
+import { serializeAccountsCsv, serializeAccountsJson, serializeAccountsTxt } from "./instarekha_export";
 import type { InstarekhaAccount } from "../../lib/instarekha_analysis";
 
 const rows:InstarekhaAccount[]=[
@@ -16,5 +16,18 @@ describe("instarekha CSV export",()=>{
  it("supports username-only and profile URL-only exports",()=>{
   expect(serializeAccountsCsv(rows,"username")).toContain("username\r\n");
   expect(serializeAccountsCsv(rows,"url")).toContain("profile_url\r\n");
+ });
+});
+
+describe("instarekha TXT and JSON exports",()=> {
+ it("serializes usernames and profile URLs as newline-separated TXT",()=>{
+  expect(serializeAccountsTxt(rows)).toBe('a"lice\nbob');
+  expect(serializeAccountsTxt(rows,"url")).toContain("https://www.instagram.com/a-lice/");
+ });
+ it("serializes JSON as valid account data",()=>{
+  const parsed=JSON.parse(serializeAccountsJson(rows));
+  expect(parsed).toHaveLength(2);
+  expect(parsed[0].username).toBe('a"lice');
+  expect(serializeAccountsJson(rows,"username")).toContain('"bob"');
  });
 });
