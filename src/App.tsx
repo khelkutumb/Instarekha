@@ -66,7 +66,7 @@ function App() {
   const [theme,setTheme]=useState<Theme>(()=>(localStorage.getItem("instarekha_theme") as Theme)||"light");
   const location=useLocation();
   useEffect(()=>{document.documentElement.dataset.theme=theme;localStorage.setItem("instarekha_theme",theme);},[theme]);
-  useEffect(()=>{window.scrollTo({top:0,behavior:"instant"});},[location.pathname]);
+  useEffect(()=>{window.scrollTo({top:0,behavior:"auto"});},[location.pathname]);
   const reset=()=>{setAnalysis(null);};
   const ctx=useMemo(()=>({analysis,setAnalysis,reset}),[analysis]);
   return <AnalysisContext.Provider value={ctx}><div className="app-shell"><Header theme={theme} onToggle={()=>setTheme(t=>t==="light"?"dark":"light")}/>
