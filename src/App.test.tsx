@@ -42,6 +42,18 @@ describe("insta rekha navigation", () => {
     expect(screen.getByRole("heading", { name: /Understand your/ })).toBeInTheDocument();
   });
 
+  it("opens the homepage file picker through its associated label and processes selected files", async () => {
+    const { container } = renderApp("/");
+    const input = container.querySelector("#home-export-files") as HTMLInputElement | null;
+    expect(input).not.toBeNull();
+    expect(input).not.toHaveAttribute("hidden");
+    expect(screen.getByText("Choose files").closest("label")).toHaveAttribute("for", "home-export-files");
+    const followers = new File([JSON.stringify([{ string_list_data: [{ value: "alice" }] }])], "followers_1.json", { type: "application/json" });
+    const following = new File([JSON.stringify([{ string_list_data: [{ value: "bob" }] }])], "following.json", { type: "application/json" });
+    fireEvent.change(input!, { target: { files: [followers, following] } });
+    expect(await screen.findByText("Analysis completed")).toBeInTheDocument();
+  });
+
   it("renders the documented import route", () => {
     renderApp("/analyze/import");
     expect(screen.getByRole("heading", { name: "Analyze your followers" })).toBeInTheDocument();
