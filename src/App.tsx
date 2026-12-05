@@ -193,7 +193,28 @@ function CategoryPage() {
   const toggle=(username:string)=>setSelected(old=>old.includes(username)?old.filter(v=>v!==username):[...old,username]);
   const selectVisible=()=>setSelected(old=>allSelected?old.filter(v=>!pageRecords.some(a=>a.username===v)):[...new Set([...old,...pageRecords.map(a=>a.username)])]);
   const selectAllFiltered=()=>setSelected(old=>[...new Set([...old,...filtered.map(a=>a.username)])]);
-  const copy=async(value:string)=>{try{await navigator.clipboard.writeText(value);setNotice("Copied to clipboard");}catch{setNotice("Clipboard access was blocked by your browser.");}};
+  const copy=async(value:string)=>{
+    const fallback=()=>{
+      const field=document.createElement("textarea");
+      field.value=value;
+      field.setAttribute("readonly","");
+      field.style.position="fixed";
+      field.style.opacity="0";
+      document.body.appendChild(field);
+      field.select();
+      const copied=document.execCommand("copy");
+      field.remove();
+      if(!copied)throw new Error("Clipboard copy was not available.");
+    };
+    try{
+      if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(value);
+      else fallback();
+      setNotice("Copied to clipboard");
+    }catch{
+      try{fallback();setNotice("Copied to clipboard");}
+      catch{setNotice("Clipboard access was blocked by your browser.");}
+    }
+  };
   const selectedRecords=records.filter(a=>selected.includes(a.username));
   const currentExport=(items:InstarekhaAccount[],kind:"csv"|"txt"|"json")=>exportAccounts(items,`instarekha_${key.replaceAll("-","_")}`,kind,exportField);
   if(category==="compare")return <ComparisonPage analysis={analysis}/>;
