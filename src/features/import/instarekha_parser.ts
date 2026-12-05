@@ -17,6 +17,7 @@ type ParsedSource = {
 };
 
 const MAX_FILE_BYTES = 100 * 1024 * 1024;
+const MAX_ZIP_BYTES = 250 * 1024 * 1024;
 const MAX_TOTAL_UNCOMPRESSED_BYTES = 250 * 1024 * 1024;
 const MAX_ARCHIVE_ENTRIES = 5000;
 
@@ -163,11 +164,11 @@ export async function parseInstagramFiles(files: File[]): Promise<InstarekhaAnal
   let totalSelectedBytes = 0;
   for (const file of files) {
     totalSelectedBytes += file.size;
-    if (totalSelectedBytes > MAX_TOTAL_UNCOMPRESSED_BYTES) throw new Error("The selected files exceed the 250 MB combined processing limit.");
-    if (file.size > MAX_FILE_BYTES) {
-      throw new Error(`“${file.name}” is larger than the 100 MB per-file limit.`);
-    }
+    if (totalSelectedBytes > MAX_ZIP_BYTES) throw new Error("The selected files exceed the 250 MB combined processing limit. For a large original Instagram archive, extract it on your device and select the followers/following JSON or HTML files.");
     if (file.name.toLowerCase().endsWith(".zip")) {
+      if (file.size > MAX_ZIP_BYTES) {
+        throw new Error(`“${file.name}” is larger than the 250 MB ZIP limit. Extract the archive on your device and select only the followers/following JSON or HTML files.`);
+      }
       try {
         sources.push(...await readZip(file));
       } catch (error) {
@@ -175,6 +176,9 @@ export async function parseInstagramFiles(files: File[]): Promise<InstarekhaAnal
         throw new Error("We couldn't open this ZIP archive. Try extracting it on your device and selecting the JSON or HTML files manually.");
       }
     } else {
+      if (file.size > MAX_FILE_BYTES) {
+        throw new Error(`“${file.name}” is larger than the 100 MB per-file limit.`);
+      }
       const source = await readFile(file);
       if (source) sources.push(source);
     }
