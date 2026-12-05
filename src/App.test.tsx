@@ -98,7 +98,7 @@ describe("insta rekha navigation", () => {
     ])], "following.json");
     fireEvent.change(input!, { target: { files: [followers, following] } });
     fireEvent.click(await screen.findByRole("link", { name: /View results/ }));
-    fireEvent.click(await screen.findByRole("link", { name: "All followers" }));
+    fireEvent.click(await screen.findByRole("link", { name: "All Followers" }));
     const names = Array.from(container.querySelectorAll(".account-meta b")).map(node => node.textContent);
     expect(names.slice(0, 2)).toEqual(["bob", "alice"]);
   });
