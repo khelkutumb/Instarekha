@@ -194,13 +194,23 @@ export async function parseInstagramFiles(files: File[]): Promise<InstarekhaAnal
     pendingIncoming: [],
     pendingOutgoing: [],
   };
-  for (const source of sources) grouped[source.kind].push(...parseSource(source));
+  const warnings: string[] = [];
+  const emptyRelationshipFiles: string[] = [];
+  for (const source of sources) {
+    const records = parseSource(source);
+    grouped[source.kind].push(...records);
+    if ((source.kind === "followers" || source.kind === "following") && records.length === 0) {
+      emptyRelationshipFiles.push(source.path);
+    }
+  }
 
   if (!sources.some((source) => source.kind === "followers") || !sources.some((source) => source.kind === "following")) {
     throw new Error("Both followers and following files are required. Check that your export includes Followers and Following, then select those files.");
   }
 
-  const warnings: string[] = [];
+  if (emptyRelationshipFiles.length) {
+    warnings.push("No accounts were extracted from " + emptyRelationshipFiles.join(", ") + ". The file may be empty or use an unsupported Instagram export structure.");
+  }
   const duplicateCounts = Object.entries(grouped).map(([kind, records]) => {
     const normalized = records.map((record) => normalizeUsername(record.username)).filter((value): value is string => Boolean(value));
     return { kind, count: normalized.length - new Set(normalized).size };
