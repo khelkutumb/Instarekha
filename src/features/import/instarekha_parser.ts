@@ -1,0 +1,194 @@
+import JSZip from "jszip";
+import {
+  compareInstagramLists,
+  normalizeUsername,
+  usernameFromProfileUrl,
+  type InstarekhaAccount,
+  type InstarekhaAnalysis,
+} from "../../lib/instarekha_analysis";
+
+type ExportKind = "followers" | "following" | "pendingIncoming" | "pendingOutgoing";
+
+type ParsedSource = {
+  kind: ExportKind;
+  path: string;
+  content: string;
+  format: "json" | "html";
+};
+
+const MAX_FILE_BYTES = 100 * 1024 * 1024;
+const MAX_TOTAL_UNCOMPRESSED_BYTES = 250 * 1024 * 1024;
+const MAX_ARCHIVE_ENTRIES = 5000;
+
+function classifyExportPath(path: string): { kind: ExportKind; format: "json" | "html" } | null {
+  const name = path.split("/").pop()?.toLowerCase() ?? "";
+  const extension = name.endsWith(".json") ? "json" : name.endsWith(".html") || name.endsWith(".htm") ? "html" : null;
+  if (!extension) return null;
+
+  if (/^followers(?:_\d+)?\.(json|html?)$/.test(name)) return { kind: "followers", format: extension };
+  if (/^following(?:_\d+)?\.(json|html?)$/.test(name)) return { kind: "following", format: extension };
+
+  if (/(follow_requests_you_received|incoming.*(request|follow)|pending.*incoming)/.test(name)) {
+    return { kind: "pendingIncoming", format: extension };
+  }
+  if (/(follow_requests_you_sent|outgoing.*(request|follow)|pending.*outgoing)/.test(name)) {
+    return { kind: "pendingOutgoing", format: extension };
+  }
+  return null;
+}
+
+function extractRecordsFromJson(value: unknown): InstarekhaAccount[] {
+  const results: InstarekhaAccount[] = [];
+  const visited = new Set<object>();
+
+  const visit = (node: unknown) => {
+    if (!node || typeof node !== "object") return;
+    if (visited.has(node as object)) return;
+    visited.add(node as object);
+
+    if (Array.isArray(node)) {
+      node.forEach(visit);
+      return;
+    }
+
+    const record = node as Record<string, unknown>;
+    const stringList = record.string_list_data;
+    if (Array.isArray(stringList)) {
+      for (const item of stringList) {
+        if (!item || typeof item !== "object") continue;
+        const data = item as Record<string, unknown>;
+        const username = normalizeUsername(data.value) ?? usernameFromProfileUrl(data.href);
+        if (username) {
+          results.push({
+            username,
+            profileUrl: typeof data.href === "string" && usernameFromProfileUrl(data.href)
+              ? `https://www.instagram.com/${username}/`
+              : `https://www.instagram.com/${username}/`,
+            ...(typeof data.timestamp === "number" ? { timestamp: data.timestamp } : {}),
+          });
+        }
+      }
+      return;
+    }
+
+    for (const child of Object.values(record)) visit(child);
+  };
+
+  visit(value);
+  return results;
+}
+
+function extractRecordsFromHtml(source: string): InstarekhaAccount[] {
+  const parser = new DOMParser();
+  const document = parser.parseFromString(source, "text/html");
+  const results: InstarekhaAccount[] = [];
+  for (const anchor of Array.from(document.querySelectorAll("a[href]"))) {
+    const href = anchor.getAttribute("href");
+    const username = usernameFromProfileUrl(href);
+    if (username) {
+      results.push({ username, profileUrl: `https://www.instagram.com/${username}/` });
+    }
+  }
+  return results;
+}
+
+function parseSource(source: ParsedSource): InstarekhaAccount[] {
+  if (source.format === "html") return extractRecordsFromHtml(source.content);
+  let json: unknown;
+  try {
+    json = JSON.parse(source.content);
+  } catch {
+    throw new Error(`The JSON file “${source.path}” is invalid or incomplete.`);
+  }
+  return extractRecordsFromJson(json);
+}
+
+async function readFile(file: File): Promise<ParsedSource | null> {
+  const classification = classifyExportPath(file.name);
+  if (!classification) return null;
+  return {
+    kind: classification.kind,
+    path: file.name,
+    format: classification.format,
+    content: await file.text(),
+  };
+}
+
+async function readZip(file: File): Promise<ParsedSource[]> {
+  const zip = await JSZip.loadAsync(file, { checkCRC32: true });
+  const entries = Object.values(zip.files).filter((entry) => !entry.dir);
+  if (entries.length > MAX_ARCHIVE_ENTRIES) {
+    throw new Error("This ZIP contains too many files. Extract it on your device and select the followers/following files manually.");
+  }
+
+  const supported = entries.filter((entry) => classifyExportPath(entry.name));
+  let totalBytes = 0;
+  const sources: ParsedSource[] = [];
+
+  for (const entry of supported) {
+    const classification = classifyExportPath(entry.name);
+    if (!classification) continue;
+    const uncompressedSize = (entry as unknown as { _data?: { uncompressedSize?: number } })._data?.uncompressedSize ?? 0;
+    totalBytes += uncompressedSize;
+    if (totalBytes > MAX_TOTAL_UNCOMPRESSED_BYTES) {
+      throw new Error("The extracted data is too large to process safely in one session.");
+    }
+    sources.push({
+      kind: classification.kind,
+      path: entry.name,
+      format: classification.format,
+      content: await entry.async("string"),
+    });
+  }
+  return sources;
+}
+
+export async function parseInstagramFiles(files: File[]): Promise<InstarekhaAnalysis> {
+  if (!files.length) throw new Error("Choose your Instagram followers and following export files first.");
+
+  const sources: ParsedSource[] = [];
+  for (const file of files) {
+    if (file.size > MAX_FILE_BYTES) {
+      throw new Error(`“${file.name}” is larger than the 100 MB per-file limit.`);
+    }
+    if (file.name.toLowerCase().endsWith(".zip")) {
+      try {
+        sources.push(...await readZip(file));
+      } catch (error) {
+        if (error instanceof Error && error.message.includes("too large")) throw error;
+        throw new Error("We couldn't open this ZIP archive. Try extracting it on your device and selecting the JSON or HTML files manually.");
+      }
+    } else {
+      const source = await readFile(file);
+      if (source) sources.push(source);
+    }
+  }
+
+  if (!sources.length) {
+    throw new Error("No supported Instagram export files were detected. Select followers_1.json and following.json, or upload the original ZIP archive.");
+  }
+
+  const grouped: Record<ExportKind, InstarekhaAccount[]> = {
+    followers: [],
+    following: [],
+    pendingIncoming: [],
+    pendingOutgoing: [],
+  };
+  for (const source of sources) grouped[source.kind].push(...parseSource(source));
+
+  if (!grouped.followers.length || !grouped.following.length) {
+    throw new Error("Both followers and following files are required. Check that your export includes Followers and Following, then select those files.");
+  }
+
+  const warnings: string[] = [];
+  if (sources.some((source) => source.path.toLowerCase().includes("followers_"))) {
+    // Instagram may split follower records across several numbered files.
+    const followerFiles = sources.filter((source) => source.kind === "followers").length;
+    if (followerFiles > 1) warnings.push(`Combined ${followerFiles} follower export files.`);
+  }
+  if (!grouped.pendingIncoming.length && !grouped.pendingOutgoing.length) {
+    warnings.push("Pending request data was not found in the selected export. Those categories are unavailable.");
+  }
+
+  return compareInstagramLists(grouped);
+}
