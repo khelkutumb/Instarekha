@@ -62,6 +62,23 @@ describe("Instagram export parser",()=>{
   expect(result.mutual.map(a=>a.username)).toEqual(["alice"]);
   expect((window as Window & {__bad?:boolean}).__bad).toBeUndefined();
  });
+ it("ignores unrelated Instagram profile links outside exported /_u/ relationship entries", async () => {
+  const html = [
+    '<a href="https://www.instagram.com/_u/real_follower/">real_follower</a>',
+    '<a href="https://www.instagram.com/unrelated_header_account/">unrelated_header_account</a>',
+    '<a href="https://www.instagram.com/p/ABC123/">post link</a>',
+    '<a href="https://example.com/_u/not_instagram/">external link</a>',
+  ].join("");
+  const result = await parseInstagramFiles([
+    new File([html], "followers.html", { type: "text/html" }),
+    new File(['<a href="https://www.instagram.com/_u/real_following/">real_following</a>'], "following.html", { type: "text/html" }),
+  ]);
+  expect(result.followers.map(a => a.username)).toEqual(["real_follower"]);
+  expect(result.following.map(a => a.username)).toEqual(["real_following"]);
+  expect(result.notFollowingBack.map(a => a.username)).toEqual(["real_following"]);
+  expect(result.youDontFollowBack.map(a => a.username)).toEqual(["real_follower"]);
+ });
+
  it("compares both Instagram HTML export lists using Meta /_u/<username> links", async () => {
   const followerHtml = '<a href="https://www.instagram.com/_u/alice/">alice</a><a href="https://www.instagram.com/_u/bob/">bob</a>';
   const followingHtml = '<a href="https://www.instagram.com/_u/alice/">alice</a><a href="https://www.instagram.com/_u/carol/">carol</a>';
