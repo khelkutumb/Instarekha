@@ -55,7 +55,21 @@ describe("Instagram export parser",()=>{
    new File([following],"following.json")
   ])).rejects.toThrow(/invalid or incomplete/);
  });
+ it("recognises Instagram pending request filenames with apostrophes",async()=>{
+  const pending = JSON.stringify([{string_list_data:[{value:"requester"}]}]);
+  const result = await parseInstagramFiles([
+    new File([followers],"followers_1.json"),
+    new File([following],"following.json"),
+    new File([pending],"follow_requests_you've_received.json"),
+    new File([pending],"follow_requests_you've_sent.json"),
+  ]);
+  expect(result.pendingIncomingAvailable).toBe(true);
+  expect(result.pendingOutgoingAvailable).toBe(true);
+  expect(result.pendingIncoming.map(a=>a.username)).toEqual(["requester"]);
+  expect(result.pendingOutgoing.map(a=>a.username)).toEqual(["requester"]);
+ });
 });
+
 it("detects pending request files when the export includes them", async () => {
   const pending = JSON.stringify([{ string_list_data: [{ value: "requester" }] }]);
   const result = await parseInstagramFiles([
