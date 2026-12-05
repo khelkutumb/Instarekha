@@ -36,12 +36,14 @@ describe("Instagram export parser",()=>{
   expect(result.mutual.map(a=>a.username)).toEqual(["alice"]);
   expect((window as Window & {__bad?:boolean}).__bad).toBeUndefined();
  });
- it("reads ZIP archives in the browser",async()=>{
+ it("reads original ZIP archives with unrelated media and allows archives above 100 MB",async()=>{
   const zip=new JSZip();
   zip.file("connections/followers_and_following/followers_1.json",followers);
   zip.file("connections/followers_and_following/following.json",following);
+  zip.file("media/example-video.mp4","unrelated media is ignored");
   const blob=await zip.generateAsync({type:"blob"});
   const file=new File([blob],"instagram-export.zip",{type:"application/zip"});
+  Object.defineProperty(file,"size",{value:101*1024*1024});
   const result=await parseInstagramFiles([file]);
   expect(result.followers).toHaveLength(2);
   expect(result.following).toHaveLength(2);
@@ -90,6 +92,12 @@ it("detects pending request files when the export includes them", async () => {
   expect(result.pendingOutgoingAvailable).toBe(true);
   expect(result.pendingIncoming).toHaveLength(1);
   expect(result.pendingOutgoing).toHaveLength(1);
+});
+
+it("rejects original ZIP archives above the safe archive limit",async()=>{
+  const oversized=new File([""],"instagram-export.zip",{type:"application/zip"});
+  Object.defineProperty(oversized,"size",{value:250*1024*1024+1});
+  await expect(parseInstagramFiles([oversized])).rejects.toThrow(/250 MB combined processing limit/);
 });
 
 it("rejects a selected file above the per-file size limit before reading it", async () => {
