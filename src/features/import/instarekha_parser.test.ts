@@ -62,6 +62,22 @@ describe("Instagram export parser",()=>{
   expect(result.mutual.map(a=>a.username)).toEqual(["alice"]);
   expect((window as Window & {__bad?:boolean}).__bad).toBeUndefined();
  });
+ it("compares both Instagram HTML export lists using Meta /_u/<username> links", async () => {
+  const followerHtml = '<a href="https://www.instagram.com/_u/alice/">alice</a><a href="https://www.instagram.com/_u/bob/">bob</a>';
+  const followingHtml = '<a href="https://www.instagram.com/_u/alice/">alice</a><a href="https://www.instagram.com/_u/carol/">carol</a>';
+  const result = await parseInstagramFiles([
+   new File([followerHtml], "followers.html", { type: "text/html" }),
+   new File([followingHtml], "following.html", { type: "text/html" }),
+  ]);
+  expect(result.followers.map(a => a.username)).toEqual(["alice", "bob"]);
+  expect(result.following.map(a => a.username)).toEqual(["alice", "carol"]);
+  expect(result.mutual.map(a => a.username)).toEqual(["alice"]);
+  expect(result.notFollowingBack.map(a => a.username)).toEqual(["carol"]);
+  expect(result.youDontFollowBack.map(a => a.username)).toEqual(["bob"]);
+  expect(result.mutual.length + result.notFollowingBack.length).toBe(result.following.length);
+  expect(result.mutual.length + result.youDontFollowBack.length).toBe(result.followers.length);
+ });
+
  it("reads original ZIP archives with unrelated media and allows archives above 100 MB",async()=>{
   const zip=new JSZip();
   zip.file("connections/followers_and_following/followers_1.json",followers);
