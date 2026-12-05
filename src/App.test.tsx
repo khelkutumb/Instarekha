@@ -60,6 +60,19 @@ describe("insta rekha navigation", () => {
     expect(await screen.findByText("requester")).toBeInTheDocument();
   });
 
+  it("clears the current analysis when reset is confirmed", async () => {
+    const { container } = renderApp();
+    const input = container.querySelector('input[type="file"]');
+    const followers = new File([JSON.stringify([{ string_list_data: [{ value: "alice" }] }])], "followers_1.json");
+    const following = new File([JSON.stringify([{ string_list_data: [{ value: "bob" }] }])], "following.json");
+    fireEvent.change(input!, { target: { files: [followers, following] } });
+    fireEvent.click(await screen.findByRole("link", { name: /View results/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Reset data/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete analysis" }));
+    expect(await screen.findByRole("heading", { name: "Analyze your followers" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Choose your Instagram export" })).toBeInTheDocument();
+  });
+
   it("renders a real not-found page for unknown routes", () => {
     renderApp("/this-route-does-not-exist");
     expect(screen.getByRole("heading", { name: "We couldn't find that page." })).toBeInTheDocument();
