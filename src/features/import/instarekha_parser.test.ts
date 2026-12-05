@@ -20,6 +20,26 @@ describe("Instagram export parser",()=>{
   expect(result.notFollowingBack.map(a=>a.username)).toEqual(["carol"]);
   expect(result.youDontFollowBack.map(a=>a.username)).toEqual(["bob"]);
  });
+ it("uses the parent title when Instagram relationship entries omit value and href",async()=>{
+  const titleBasedFollowers = JSON.stringify([
+   {title:"title_only_follower",string_list_data:[{timestamp:1700000000}]},
+   {title:"another_title_follower",string_list_data:[]}
+  ]);
+  const titleBasedFollowing = JSON.stringify({
+   relationships_following:[
+    {title:"title_only_mutual",string_list_data:[{timestamp:1700000100}]},
+    {title:"title_only_following",string_list_data:[]}
+   ]
+  });
+  const result = await parseInstagramFiles([
+   new File([titleBasedFollowers],"followers_1.json"),
+   new File([titleBasedFollowing],"following.json")
+  ]);
+  expect(result.followers.map(a=>a.username)).toEqual(["another_title_follower","title_only_follower"]);
+  expect(result.following.map(a=>a.username)).toEqual(["title_only_following","title_only_mutual"]);
+  expect(result.followers.find(a=>a.username==="title_only_follower")?.timestamp).toBe(1700000000);
+ });
+
  it("combines split follower JSON files",async()=>{
   const result=await parseInstagramFiles([
    new File([followers],"followers_1.json"),
