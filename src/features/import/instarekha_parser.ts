@@ -99,21 +99,40 @@ function extractRecordsFromHtml(source: string): InstarekhaAccount[] {
   const parser = new DOMParser();
   const document = parser.parseFromString(source, "text/html");
   const results: InstarekhaAccount[] = [];
-  // Instagram's exported relationship HTML uses the dedicated /_u/<username>
-  // link shape. Do not treat every Instagram link in the document as a
-  // relationship: headers, help links, embedded metadata and other page
-  // content can contain unrelated profile URLs.
-  for (const anchor of Array.from(document.querySelectorAll('a[href*="/_u/"]'))) {
-    const href = anchor.getAttribute("href");
+  // In Meta's real HTML export, each relationship is one direct child card
+  // inside main[role=main]. Followers use /<username>; Following uses
+  // /_u/<username> and repeats the username in the card heading. Restricting
+  // extraction to these cards prevents header/footer/unrelated links leaking
+  // into the relationship lists while supporting both export variants.
+  const main = document.querySelector('main[role="main"]');
+  if (!main) return results;
+
+  for (const card of Array.from(main.querySelectorAll("._a6-g"))) {
+    const anchors = Array.from(card.querySelectorAll("a[href]"));
+    if (anchors.length !== 1) continue;
+    const href = anchors[0].getAttribute("href");
     if (!href) continue;
+
     try {
       const url = new URL(href, "https://www.instagram.com");
       const hostname = url.hostname.toLowerCase();
       if (hostname !== "instagram.com" && hostname !== "www.instagram.com") continue;
       const segments = url.pathname.split("/").filter(Boolean);
-      if (segments.length !== 2 || segments[0].toLowerCase() !== "_u") continue;
-      const username = normalizeUsername(segments[1]);
+      const usernameSegment =
+        segments.length === 2 && segments[0].toLowerCase() === "_u" ? segments[1] :
+        segments.length === 1 ? segments[0] : null;
+      const username = normalizeUsername(usernameSegment);
       if (!username) continue;
+
+      const heading = card.querySelector("h2, h3");
+      if (heading) {
+        const headingUsername = normalizeUsername(heading.textContent);
+        if (!headingUsername || headingUsername !== username) continue;
+      } else {
+        const linkUsername = normalizeUsername(anchors[0].textContent);
+        if (linkUsername !== username) continue;
+      }
+
       results.push({ username, profileUrl: `https://www.instagram.com/${username}/` });
     } catch {
       // Ignore malformed or non-profile links in the export document.
