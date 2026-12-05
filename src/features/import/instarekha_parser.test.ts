@@ -41,6 +41,7 @@ describe("Instagram export parser",()=>{
   zip.file("connections/followers_and_following/followers_1.json",followers);
   zip.file("connections/followers_and_following/following.json",following);
   zip.file("media/example-video.mp4","unrelated media is ignored");
+  for(let index=0;index<5001;index+=1)zip.file(`media/photo-${index}.jpg`,"x");
   const blob=await zip.generateAsync({type:"blob"});
   const file=new File([blob],"instagram-export.zip",{type:"application/zip"});
   Object.defineProperty(file,"size",{value:101*1024*1024});
