@@ -3,6 +3,7 @@ import { Link, NavLink, Route, Routes, useLocation, useNavigate, useParams } fro
 import { ArrowLeftRight, ArrowRight, BarChart3, Check, ChevronDown, CloudUpload, Copy, Download, Filter, Heart, Info, LockKeyhole, Menu, Moon, Search, ShieldCheck, Sun, Users, UserRoundCheck, UserRoundX, UserPlus, X, Clock3, Trash2, ExternalLink, ListChecks, Upload } from "lucide-react";
 import { type InstarekhaAccount, type InstarekhaAnalysis } from "./lib/instarekha_analysis";
 import { parseInstagramFiles } from "./features/import/instarekha_parser";
+import { diffAccounts } from "./lib/instarekha_snapshot";
 import { exportAccounts, exportReport } from "./features/export/instarekha_export";
 
 const navItems = [
@@ -206,7 +207,7 @@ function ComparisonPage({analysis}:{analysis:InstarekhaAnalysis}) {
   const [older,setOlder]=useState<InstarekhaAnalysis|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState("");
   const input=useRef<HTMLInputElement>(null);
   const compare=async(files:File[])=>{setBusy(true);setError("");try{setOlder(await parseInstagramFiles(files));}catch(e){setError(e instanceof Error?e.message:"Unable to read the older export.");}finally{setBusy(false);}};
-  const diff=(oldList:InstarekhaAccount[],newList:InstarekhaAccount[])=>({added:newList.filter(a=>!oldList.some(b=>b.username===a.username)),removed:oldList.filter(a=>!newList.some(b=>b.username===a.username))});
+  const diff=diffAccounts;
   const following=older?diff(older.following,analysis.following):null;
   const followers=older?diff(older.followers,analysis.followers):null;
   const mutual=older?diff(older.mutual,analysis.mutual):null;
