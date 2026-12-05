@@ -85,9 +85,9 @@ function Footer() {
 function App() {
   const [analysis,setAnalysis]=useState<InstarekhaAnalysis|null>(null);
   const [selected,setSelected]=useState<string[]>([]);
-  const [theme,setTheme]=useState<Theme>(()=>(localStorage.getItem("instarekha_theme") as Theme)||"light");
+  const [theme,setTheme]=useState<Theme>(()=>{try{return window.localStorage.getItem("instarekha_theme")==="dark"?"dark":"light";}catch{return "light";}});
   const location=useLocation();
-  useEffect(()=>{document.documentElement.dataset.theme=theme;localStorage.setItem("instarekha_theme",theme);},[theme]);
+  useEffect(()=>{document.documentElement.dataset.theme=theme;try{window.localStorage.setItem("instarekha_theme",theme);}catch{/* Theme still works for this tab when storage is unavailable. */}},[theme]);
   useEffect(()=>{window.scrollTo({top:0,behavior:"auto"});},[location.pathname]);
   const reset=()=>{setAnalysis(null);setSelected([]);};
   const ctx=useMemo(()=>({analysis,setAnalysis,selected,setSelected,reset}),[analysis,selected]);
