@@ -66,6 +66,17 @@ describe("Instagram export parser",()=>{
   ]);
   expect(result.followers.map(a=>a.username)).toEqual(["deep_user"]);
  });
+ it("warns when only one pending-request direction is present",async()=>{
+  const pending=JSON.stringify([{string_list_data:[{value:"requester"}]}]);
+  const result=await parseInstagramFiles([
+    new File([followers],"followers_1.json"),
+    new File([following],"following.json"),
+    new File([pending],"follow_requests_you've_received.json"),
+  ]);
+  expect(result.pendingIncomingAvailable).toBe(true);
+  expect(result.pendingOutgoingAvailable).toBe(false);
+  expect(result.warnings.some(w=>w.includes("Outgoing pending request data was not found"))).toBe(true);
+ });
  it("recognises Instagram pending request filenames with apostrophes",async()=>{
   const pending = JSON.stringify([{string_list_data:[{value:"requester"}]}]);
   const result = await parseInstagramFiles([
