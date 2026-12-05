@@ -31,7 +31,7 @@ function classifyExportPath(path: string): { kind: ExportKind; format: "json" | 
   if (/(follow_requests_you_received|incoming.*(request|follow)|pending.*incoming)/.test(name)) {
     return { kind: "pendingIncoming", format: extension };
   }
-  if (/(follow_requests_you_sent|outgoing.*(request|follow)|pending.*outgoing)/.test(name)) {
+  if (/(follow_requests_you_sent|pending_follow_requests|recent_follow_requests|outgoing.*(request|follow)|pending.*outgoing)/.test(name)) {
     return { kind: "pendingOutgoing", format: extension };
   }
   return null;
@@ -61,9 +61,7 @@ function extractRecordsFromJson(value: unknown): InstarekhaAccount[] {
         if (username) {
           results.push({
             username,
-            profileUrl: typeof data.href === "string" && usernameFromProfileUrl(data.href)
-              ? `https://www.instagram.com/${username}/`
-              : `https://www.instagram.com/${username}/`,
+            profileUrl: `https://www.instagram.com/${username}/`,
             ...(typeof data.timestamp === "number" ? { timestamp: data.timestamp } : {}),
           });
         }
