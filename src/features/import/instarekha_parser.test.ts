@@ -56,10 +56,9 @@ describe("Instagram export parser",()=>{
   ])).rejects.toThrow(/invalid or incomplete/);
  });
  it("handles deeply nested JSON without recursive stack overflow",async()=>{
-  let nested: unknown = [{string_list_data:[{value:"deep_user"}]}];
-  for(let index=0;index<5000;index+=1) nested={child:nested};
+  const deepJson = `{"child":`.repeat(5000) + '[{"string_list_data":[{"value":"deep_user"}]}]' + "}".repeat(5000);
   const result=await parseInstagramFiles([
-   new File([JSON.stringify(nested)],"followers_1.json"),
+   new File([deepJson],"followers_1.json"),
    new File([following],"following.json")
   ]);
   expect(result.followers.map(a=>a.username)).toEqual(["deep_user"]);
