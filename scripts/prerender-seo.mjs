@@ -21,12 +21,12 @@ const escapeHtml = (value) => String(value).replaceAll("&", "&amp;").replaceAll(
 function setTag(html, regex, replacement) {
   return regex.test(html) ? html.replace(regex, replacement) : html.replace("</head>", replacement + "\n</head>");
 }
-const paths = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/gu)].map(match => new URL(match[1]).pathname);
+const paths = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/gu)].map(match => { const pathname = new URL(match[1]).pathname; return pathname === "/" ? "/" : pathname.replace(/\/+$/u, ""); });
 if (!paths.length) throw new Error("Sitemap contains no URLs; refusing to prerender an empty site.");
 for (const path of paths) {
   const page = pages[path];
   if (!page) throw new Error("Sitemap route has no public page metadata: " + path);
-  const url = origin + (path === "/" ? "/" : path.replace(/\/+$/u, ""));
+  const url = origin + (path === "/" ? "/" : path + "/");
   let html = source;
   html = html.replace(/<html lang="[^"]*"/u, '<html lang="en"');
   html = setTag(html, /<title>[\s\S]*?<\/title>/u, "<title>" + escapeHtml(page.title) + "</title>");
