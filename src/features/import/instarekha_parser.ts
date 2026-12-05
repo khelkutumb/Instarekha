@@ -60,17 +60,32 @@ function extractRecordsFromJson(value: unknown): InstarekhaAccount[] {
     const record = node as Record<string, unknown>;
     const stringList = record.string_list_data;
     if (Array.isArray(stringList)) {
+      let extractedFromItems = false;
       for (const item of stringList) {
         if (!item || typeof item !== "object") continue;
         const data = item as Record<string, unknown>;
-        const username = normalizeUsername(data.value) ?? usernameFromProfileUrl(data.href);
+        // Instagram commonly puts the account name on the parent record's
+        // "title" and the profile URL/timestamp inside string_list_data.
+        // Some export variants omit the item's value and/or href, so retain
+        // the parent title as a final fallback for this relationship record.
+        const username =
+          normalizeUsername(data.value) ??
+          usernameFromProfileUrl(data.href) ??
+          normalizeUsername(record.title);
         if (username) {
           results.push({
             username,
             profileUrl: `https://www.instagram.com/${username}/`,
             ...(typeof data.timestamp === "number" ? { timestamp: data.timestamp } : {}),
           });
+          extractedFromItems = true;
         }
+      }
+      // A record can also have an empty string_list_data array while still
+      // carrying its account name in "title".
+      if (!extractedFromItems) {
+        const username = normalizeUsername(record.title);
+        if (username) results.push({ username, profileUrl: `https://www.instagram.com/${username}/` });
       }
       continue;
     }
