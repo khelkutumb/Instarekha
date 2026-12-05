@@ -191,5 +191,9 @@ export async function parseInstagramFiles(files: File[]): Promise<InstarekhaAnal
     warnings.push("Pending request data was not found in the selected export. Those categories are unavailable.");
   }
 
-  return compareInstagramLists({\n    ...grouped,\n    pendingIncomingAvailable: sources.some((source) => source.kind === "pendingIncoming"),\n    pendingOutgoingAvailable: sources.some((source) => source.kind === "pendingOutgoing"),\n  });
+  return compareInstagramLists({
+    ...grouped,
+    pendingIncomingAvailable: sources.some((source) => source.kind === "pendingIncoming"),
+    pendingOutgoingAvailable: sources.some((source) => source.kind === "pendingOutgoing"),
+  });
 }
