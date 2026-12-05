@@ -179,6 +179,8 @@ function CategoryPage() {
   const [notice,setNotice]=useState("");
   useEffect(()=>{setQuery("");setSort("recent");setFilter("all");setPage(1);setNotice("");},[category,direction]);
   const key=category||"pending";
+  const validCategories=new Set(["followers","following","mutual","not-following-back","not-followed-back","unique","selection","pending","compare"]);
+  if(!validCategories.has(key)||(category==="pending"&&direction&&!["incoming","outgoing"].includes(direction)))return <NotFoundPage/>;
   if(!analysis)return <AnalyzerPage/>;
   const data:Record<string,InstarekhaAccount[]>={followers:analysis.followers,following:analysis.following,mutual:analysis.mutual,"not-following-back":analysis.notFollowingBack,"not-followed-back":analysis.youDontFollowBack,unique:analysis.unique,selection:deduplicateAccounts([...analysis.unique,...analysis.pendingIncoming,...analysis.pendingOutgoing]).filter(a=>selected.includes(a.username)),"pending-incoming":analysis.pendingIncoming,"pending-outgoing":analysis.pendingOutgoing};
   let records=data[key]??[];
@@ -199,8 +201,7 @@ function CategoryPage() {
     "pending-outgoing":"Outgoing requests: follow requests you sent that are still pending",
   };
   const description=category==="pending"&&direction?descriptions[`pending-${direction}`]:descriptions[key];
-  const validCategories=new Set(["followers","following","mutual","not-following-back","not-followed-back","unique","selection","pending","compare"]);
-  if(!validCategories.has(key)||(category==="pending"&&direction&&!["incoming","outgoing"].includes(direction)))return <NotFoundPage/>;
+
   const filtered=records.filter(a=>a.username.includes(query.trim().toLowerCase())).filter(a=>filter==="all"||(filter==="selected"?selected.includes(a.username):!selected.includes(a.username))).sort((a,b)=>{
     if(sort==="recent"||sort==="oldest"){
       const at=a.timestamp??0,bt=b.timestamp??0;
