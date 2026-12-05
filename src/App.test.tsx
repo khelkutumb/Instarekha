@@ -19,8 +19,11 @@ describe("insta rekha navigation", () => {
     const nav = screen.getByRole("navigation", { name: "Main navigation" });
     fireEvent.click(screen.getByRole("button", { name: "Toggle menu" }));
     expect(nav).toHaveClass("open");
-    fireEvent.click(screen.getByRole("button", { name: /Guides/ }));
+    const guides = screen.getByRole("button", { name: /Guides/ });
+    fireEvent.click(guides);
     expect(nav).toHaveClass("open");
+    expect(guides).toHaveAttribute("aria-expanded", "true");
+    expect(within(nav).getByRole("link", { name: "Download Instagram data" })).toBeInTheDocument();
   });
 
   it("closes the mobile menu after navigating to another route", async () => {
