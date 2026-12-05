@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://instarekha.pages.dev/sitemap.xml
