@@ -128,7 +128,19 @@ function Dashboard({analysis,onReset}:{analysis:InstarekhaAnalysis;onReset:()=>v
   </section></main>;
 }
 
-function Sidebar() {\n  const {analysis}=useAnalysis();\n  return <aside className="workspace-sidebar"><NavLink to="/analyze" end className={({isActive})=>isActive?"side-link active":"side-link"}><BarChart3/> Dashboard</NavLink><span className="side-label">Analysis pages</span>{navItems.slice(1).filter(([label])=>label!=="Pending Requests"||(analysis?.pendingIncomingAvailable||analysis?.pendingOutgoingAvailable)).map(([label,path,Icon])=><NavLink key={path} to={path} className={({isActive})=>isActive?"side-link active":"side-link"}><Icon/> {label}</NavLink>)}<div className="sidebar-divider"/>{analysis?.pendingIncomingAvailable&&<NavLink to="/analyze/pending/incoming" className="side-link"><Clock3/> Incoming requests</NavLink>}{analysis?.pendingOutgoingAvailable&&<NavLink to="/analyze/pending/outgoing" className="side-link"><Clock3/> Outgoing requests</NavLink>}<NavLink to="/analyze/compare" className="side-link"><ArrowLeftRight/> Compare snapshots</NavLink><div className="sidebar-divider"/><NavLink to="/privacy-security" className="side-link"><ShieldCheck/> Privacy & security</NavLink><div className="sidebar-privacy"> className="side-link"><ArrowLeftRight/> Compare snapshots</NavLink><NavLink to="/privacy-security" className="side-link"><ShieldCheck/> Privacy & security</NavLink><div className="sidebar-privacy"><ShieldCheck size={25}/><b>Your privacy<br/>comes first</b><p>Analysis happens in your browser.</p></div></aside>;
+function Sidebar() {
+  const {analysis}=useAnalysis();
+  return <aside className="workspace-sidebar">
+    <NavLink to="/analyze" end className={({isActive})=>isActive?"side-link active":"side-link"}><BarChart3/> Dashboard</NavLink>
+    <span className="side-label">Analysis pages</span>
+    {navItems.slice(1).filter(([label])=>label!=="Pending Requests"||(analysis?.pendingIncomingAvailable||analysis?.pendingOutgoingAvailable)).map(([label,path,Icon])=><NavLink key={path} to={path} className={({isActive})=>isActive?"side-link active":"side-link"}><Icon/> {label}</NavLink>)}
+    {analysis?.pendingIncomingAvailable&&<NavLink to="/analyze/pending/incoming" className="side-link"><Clock3/> Incoming requests</NavLink>}
+    {analysis?.pendingOutgoingAvailable&&<NavLink to="/analyze/pending/outgoing" className="side-link"><Clock3/> Outgoing requests</NavLink>}
+    <div className="sidebar-divider"/>
+    <NavLink to="/analyze/compare" className="side-link"><ArrowLeftRight/> Compare snapshots</NavLink>
+    <NavLink to="/privacy-security" className="side-link"><ShieldCheck/> Privacy & security</NavLink>
+    <div className="sidebar-privacy"><ShieldCheck size={25}/><b>Your privacy<br/>comes first</b><p>Analysis happens in your browser.</p></div>
+  </aside>;
 }
 
 function CategoryPage() {
