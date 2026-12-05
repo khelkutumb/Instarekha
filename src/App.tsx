@@ -55,7 +55,7 @@ function AdPlaceholder() { return <div className="ad-placeholder" aria-label="Ad
 
 function Brand({compact=false}:{compact?:boolean}) {
   return <Link to="/" className="brand" aria-label="insta rekha home">
-    <span className="brand-mark" aria-hidden="true"><i/><i/><i/><i/></span>
+    <img className="brand-logo" src="/instarekha_logo.svg" alt="" aria-hidden="true"/>
     {!compact && <span className="brand-name">insta rekha</span>}
   </Link>;
 }
