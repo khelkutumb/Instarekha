@@ -14,7 +14,7 @@ describe("instarekha CSV export",()=>{
   expect(csv).toContain('"https://www.instagram.com/bob/"');
  });
  it("supports username-only and profile URL-only exports",()=>{
-  expect(serializeAccountsCsv(rows,"username")).toContain("username\\r\\n");
-  expect(serializeAccountsCsv(rows,"url")).toContain("profile_url\\r\\n");
+  expect(serializeAccountsCsv(rows,"username")).toContain("username\r\n");
+  expect(serializeAccountsCsv(rows,"url")).toContain("profile_url\r\n");
  });
 });
