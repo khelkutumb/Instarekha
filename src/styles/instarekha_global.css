@@ -22,3 +22,5 @@
 .breadcrumb{display:flex;gap:9px;align-items:center;margin-bottom:24px;color:var(--muted);font-size:11px}
 .breadcrumb a{text-decoration:underline}
 .pagination-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+:root[data-theme="dark"] .brand-logo{filter:invert(1)}
