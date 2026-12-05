@@ -67,8 +67,8 @@ function App() {
   const location=useLocation();
   useEffect(()=>{document.documentElement.dataset.theme=theme;localStorage.setItem("instarekha_theme",theme);},[theme]);
   useEffect(()=>{window.scrollTo({top:0,behavior:"auto"});},[location.pathname]);
-  const reset=()=>{setAnalysis(null);};
-  const ctx=useMemo(()=>({analysis,setAnalysis,reset}),[analysis]);
+  const reset=()=>{setAnalysis(null);setSelected([]);};
+  const ctx=useMemo(()=>({analysis,setAnalysis,selected,setSelected,reset}),[analysis,selected]);
   return <AnalysisContext.Provider value={ctx}><div className="app-shell"><Header theme={theme} onToggle={()=>setTheme(t=>t==="light"?"dark":"light")}/>
     <Routes>
       <Route path="/" element={<HomePage/>}/>
@@ -129,7 +129,7 @@ function Dashboard({analysis,onReset}:{analysis:InstarekhaAnalysis;onReset:()=>v
 }
 
 function Sidebar() {
-  const {analysis}=useAnalysis();
+  const {analysis,selected}=useAnalysis();
   return <aside className="workspace-sidebar">
     <NavLink to="/analyze" end className={({isActive})=>isActive?"side-link active":"side-link"}><BarChart3/> Dashboard</NavLink>
     <span className="side-label">Analysis pages</span>
@@ -144,7 +144,7 @@ function Sidebar() {
 }
 
 function CategoryPage() {
-  const {analysis}=useAnalysis();
+  const {analysis,selected,setSelected}=useAnalysis();
   const {category="",direction=""}=useParams();
   const [query,setQuery]=useState(""),[sort,setSort]=useState("asc"),[filter,setFilter]=useState("all"),[page,setPage]=useState(1),[copyField,setCopyField]=useState("username"),[exportField,setExportField]=useState<"both"|"username"|"url">("both");
   const [notice,setNotice]=useState("");
@@ -153,7 +153,7 @@ function CategoryPage() {
   const data:Record<string,InstarekhaAccount[]>={followers:analysis.followers,following:analysis.following,mutual:analysis.mutual,"not-following-back":analysis.notFollowingBack,"not-followed-back":analysis.youDontFollowBack,unique:analysis.unique,selection:analysis.unique.filter(a=>selected.includes(a.username)),"pending-incoming":analysis.pendingIncoming,"pending-outgoing":analysis.pendingOutgoing};
   let records=data[key]??[];
   if(key==="pending")records=[...analysis.pendingIncoming,...analysis.pendingOutgoing];
-  const titles:Record<string,string>={followers:"All followers",following:"All following",mutual:"Mutual followers","not-following-back":"Not following back","not-followed-back":"You don't follow back",unique:"Unique accounts","pending":"Pending requests","pending-incoming":"Pending incoming requests","pending-outgoing":"Pending outgoing requests"};
+  const titles:Record<string,string>={followers:"All followers",following:"All following",mutual:"Mutual followers","not-following-back":"Not following back","not-followed-back":"You don't follow back",unique:"Unique accounts",selection:"Custom selection","pending":"Pending requests","pending-incoming":"Pending incoming requests","pending-outgoing":"Pending outgoing requests"};
   if(category==="pending"&&direction)records=data[`pending-${direction}`]??[];
   const title=titles[category==="pending"&&direction?`pending-${direction}`:key]??titles[key]??"Accounts";
   const filtered=records.filter(a=>a.username.includes(query.trim().toLowerCase())).filter(a=>filter==="all"||(filter==="selected"?selected.includes(a.username):!selected.includes(a.username))).sort((a,b)=>sort==="asc"?a.username.localeCompare(b.username):b.username.localeCompare(a.username));
