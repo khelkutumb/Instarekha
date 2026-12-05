@@ -182,6 +182,13 @@ export async function parseInstagramFiles(files: File[]): Promise<InstarekhaAnal
   }
 
   const warnings: string[] = [];
+  const duplicateCounts = Object.entries(grouped).map(([kind, records]) => {
+    const normalized = records.map((record) => normalizeUsername(record.username)).filter((value): value is string => Boolean(value));
+    return { kind, count: normalized.length - new Set(normalized).size };
+  }).filter((entry) => entry.count > 0);
+  if (duplicateCounts.length) {
+    warnings.push("Duplicate usernames were detected and removed: " + duplicateCounts.map((entry) => `${entry.count} in ${entry.kind}`).join(", ") + ".");
+  }
   if (sources.some((source) => source.path.toLowerCase().includes("followers_"))) {
     // Instagram may split follower records across several numbered files.
     const followerFiles = sources.filter((source) => source.kind === "followers").length;
