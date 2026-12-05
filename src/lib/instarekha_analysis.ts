@@ -1,0 +1,91 @@
+export type InstarekhaAccount = {
+  username: string;
+  profileUrl: string;
+  timestamp?: number;
+};
+
+export type InstarekhaAnalysis = {
+  followers: InstarekhaAccount[];
+  following: InstarekhaAccount[];
+  mutual: InstarekhaAccount[];
+  notFollowingBack: InstarekhaAccount[];
+  youDontFollowBack: InstarekhaAccount[];
+  pendingIncoming: InstarekhaAccount[];
+  pendingOutgoing: InstarekhaAccount[];
+  unique: InstarekhaAccount[];
+  importedAt: string;
+  warnings: string[];
+};
+
+export function normalizeUsername(input: unknown): string | null {
+  if (typeof input !== "string") return null;
+  const value = input.trim().replace(/^@+/, "").replace(/\/$/, "");
+  if (!value || value.length > 30 || !/^[a-zA-Z0-9._]+$/.test(value)) return null;
+  return value.toLowerCase();
+}
+
+export function usernameFromProfileUrl(input: unknown): string | null {
+  if (typeof input !== "string") return null;
+  try {
+    const url = new URL(input.startsWith("http") ? input : `https://${input}`);
+    if (!/(^|\.)instagram\.com$/i.test(url.hostname)) return null;
+    const first = url.pathname.split("/").filter(Boolean)[0];
+    if (!first || ["p", "reel", "reels", "stories", "explore", "accounts"].includes(first.toLowerCase())) return null;
+    return normalizeUsername(first);
+  } catch {
+    return null;
+  }
+}
+
+export function toProfileUrl(username: string): string {
+  const normalized = normalizeUsername(username);
+  if (!normalized) throw new Error("Invalid Instagram username");
+  return `https://www.instagram.com/${normalized}/`;
+}
+
+export function deduplicateAccounts(accounts: InstarekhaAccount[]): InstarekhaAccount[] {
+  const byUsername = new Map<string, InstarekhaAccount>();
+  for (const account of accounts) {
+    const username = normalizeUsername(account.username);
+    if (!username) continue;
+    if (!byUsername.has(username)) {
+      byUsername.set(username, {
+        username,
+        profileUrl: toProfileUrl(username),
+        ...(typeof account.timestamp === "number" ? { timestamp: account.timestamp } : {}),
+      });
+    }
+  }
+  return [...byUsername.values()].sort((a, b) => a.username.localeCompare(b.username));
+}
+
+export function compareInstagramLists(input: {
+  followers: InstarekhaAccount[];
+  following: InstarekhaAccount[];
+  pendingIncoming?: InstarekhaAccount[];
+  pendingOutgoing?: InstarekhaAccount[];
+  warnings?: string[];
+}): InstarekhaAnalysis {
+  const followers = deduplicateAccounts(input.followers);
+  const following = deduplicateAccounts(input.following);
+  const followerMap = new Map(followers.map((account) => [account.username, account]));
+  const followingMap = new Map(following.map((account) => [account.username, account]));
+
+  const mutual = followers.filter((account) => followingMap.has(account.username));
+  const notFollowingBack = following.filter((account) => !followerMap.has(account.username));
+  const youDontFollowBack = followers.filter((account) => !followingMap.has(account.username));
+  const unique = deduplicateAccounts([...followers, ...following]);
+
+  return {
+    followers,
+    following,
+    mutual,
+    notFollowingBack,
+    youDontFollowBack,
+    pendingIncoming: deduplicateAccounts(input.pendingIncoming ?? []),
+    pendingOutgoing: deduplicateAccounts(input.pendingOutgoing ?? []),
+    unique,
+    importedAt: new Date().toISOString(),
+    warnings: input.warnings ?? [],
+  };
+}
