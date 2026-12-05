@@ -210,14 +210,19 @@ export async function parseInstagramFiles(files: File[]): Promise<InstarekhaAnal
   }
   const followerFiles = sources.filter((source) => source.kind === "followers").length;
   if (followerFiles > 1) warnings.push(`Combined ${followerFiles} follower export files.`);
-  if (!sources.some((source) => source.kind === "pendingIncoming" || source.kind === "pendingOutgoing")) {
+  const pendingIncomingAvailable = sources.some((source) => source.kind === "pendingIncoming");
+  const pendingOutgoingAvailable = sources.some((source) => source.kind === "pendingOutgoing");
+  if (!pendingIncomingAvailable && !pendingOutgoingAvailable) {
     warnings.push("Pending request data was not found in the selected export. Those categories are unavailable.");
+  } else {
+    if (!pendingIncomingAvailable) warnings.push("Incoming pending request data was not found in the selected export.");
+    if (!pendingOutgoingAvailable) warnings.push("Outgoing pending request data was not found in the selected export.");
   }
 
   return compareInstagramLists({
     ...grouped,
     warnings,
-    pendingIncomingAvailable: sources.some((source) => source.kind === "pendingIncoming"),
-    pendingOutgoingAvailable: sources.some((source) => source.kind === "pendingOutgoing"),
+    pendingIncomingAvailable,
+    pendingOutgoingAvailable,
   });
 }
