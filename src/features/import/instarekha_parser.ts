@@ -225,7 +225,9 @@ export async function parseInstagramFiles(files: File[]): Promise<InstarekhaAnal
     warnings.push("Duplicate usernames were detected and removed: " + duplicateCounts.map((entry) => `${entry.count} in ${entry.kind}`).join(", ") + ".");
   }
   const followerFiles = sources.filter((source) => source.kind === "followers").length;
+  const followingFiles = sources.filter((source) => source.kind === "following").length;
   if (followerFiles > 1) warnings.push(`Combined ${followerFiles} follower export files.`);
+  if (followingFiles > 1) warnings.push(`Combined ${followingFiles} following export files.`);
   const pendingIncomingAvailable = sources.some((source) => source.kind === "pendingIncoming");
   const pendingOutgoingAvailable = sources.some((source) => source.kind === "pendingOutgoing");
   if (!pendingIncomingAvailable && !pendingOutgoingAvailable) {
