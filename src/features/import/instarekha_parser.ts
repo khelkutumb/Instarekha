@@ -145,7 +145,10 @@ export async function parseInstagramFiles(files: File[]): Promise<InstarekhaAnal
   if (!files.length) throw new Error("Choose your Instagram followers and following export files first.");
 
   const sources: ParsedSource[] = [];
+  let totalSelectedBytes = 0;
   for (const file of files) {
+    totalSelectedBytes += file.size;
+    if (totalSelectedBytes > MAX_TOTAL_UNCOMPRESSED_BYTES) throw new Error("The selected files exceed the 250 MB combined processing limit.");
     if (file.size > MAX_FILE_BYTES) {
       throw new Error(`“${file.name}” is larger than the 100 MB per-file limit.`);
     }
@@ -174,7 +177,7 @@ export async function parseInstagramFiles(files: File[]): Promise<InstarekhaAnal
   };
   for (const source of sources) grouped[source.kind].push(...parseSource(source));
 
-  if (!grouped.followers.length || !grouped.following.length) {
+  if (!sources.some((source) => source.kind === "followers") || !sources.some((source) => source.kind === "following")) {
     throw new Error("Both followers and following files are required. Check that your export includes Followers and Following, then select those files.");
   }
 
@@ -184,7 +187,7 @@ export async function parseInstagramFiles(files: File[]): Promise<InstarekhaAnal
     const followerFiles = sources.filter((source) => source.kind === "followers").length;
     if (followerFiles > 1) warnings.push(`Combined ${followerFiles} follower export files.`);
   }
-  if (!grouped.pendingIncoming.length && !grouped.pendingOutgoing.length) {
+  if (!sources.some((source) => source.kind === "pendingIncoming" || source.kind === "pendingOutgoing")) {
     warnings.push("Pending request data was not found in the selected export. Those categories are unavailable.");
   }
 
