@@ -135,7 +135,8 @@ function Sidebar() {
     <NavLink to="/analyze" end className={({isActive})=>isActive?"side-link active":"side-link"}><BarChart3/> Dashboard</NavLink>
     <span className="side-label">Analysis pages</span>
     {navItems.slice(1).filter(([label])=>label!=="Pending Requests"||(analysis?.pendingIncomingAvailable||analysis?.pendingOutgoingAvailable)).map(([label,path,Icon])=><NavLink key={path} to={path} className={({isActive})=>isActive?"side-link active":"side-link"}><Icon/> {label}</NavLink>)}
-    {selected.length>0&&<NavLink to="/analyze/selection" className="side-link"><ListChecks/> Custom selection ({selected.length})</NavLink>}\n    {analysis?.pendingIncomingAvailable&&<NavLink to="/analyze/pending/incoming" className="side-link"><Clock3/> Incoming requests</NavLink>}
+    {selected.length>0&&<NavLink to="/analyze/selection" className="side-link"><ListChecks/> Custom selection ({selected.length})</NavLink>}
+    {analysis?.pendingIncomingAvailable&&<NavLink to="/analyze/pending/incoming" className="side-link"><Clock3/> Incoming requests</NavLink>}
     {analysis?.pendingOutgoingAvailable&&<NavLink to="/analyze/pending/outgoing" className="side-link"><Clock3/> Outgoing requests</NavLink>}
     <div className="sidebar-divider"/>
     <NavLink to="/analyze/compare" className="side-link"><ArrowLeftRight/> Compare snapshots</NavLink>
