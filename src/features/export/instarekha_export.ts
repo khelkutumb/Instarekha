@@ -27,12 +27,17 @@ export function serializeAccountsCsv(
   return `${header}\r\n${body}`;
 }
 
-export function exportAccounts(
+export function serializeAccountsTxt(
   accounts: InstarekhaAccount[],
-  base: string,
-  format: "txt" | "csv" | "json",
+  field: "both" | "username" | "url" = "username",
+): string {
+  return accounts.map((account) => field === "url" ? account.profileUrl : account.username).join("\n");
+}
+
+export function serializeAccountsJson(
+  accounts: InstarekhaAccount[],
   field: "both" | "username" | "url" = "both",
-) {
+): string {
   const rows = accounts.map((account) => {
     if (field === "username") return account.username;
     if (field === "url") return account.profileUrl;
@@ -42,14 +47,21 @@ export function exportAccounts(
       ...(typeof account.timestamp === "number" ? { timestamp: account.timestamp } : {}),
     };
   });
+  return JSON.stringify(rows, null, 2);
+}
 
+export function exportAccounts(
+  accounts: InstarekhaAccount[],
+  base: string,
+  format: "txt" | "csv" | "json",
+  field: "both" | "username" | "url" = "both",
+) {
   if (format === "txt") {
-    const content = accounts.map((account) => field === "url" ? account.profileUrl : account.username).join("\n");
-    downloadBlob(content, `${base}.txt`, "text/plain;charset=utf-8");
+    downloadBlob(serializeAccountsTxt(accounts, field), `${base}.txt`, "text/plain;charset=utf-8");
   } else if (format === "csv") {
     downloadBlob(serializeAccountsCsv(accounts, field), `${base}.csv`, "text/csv;charset=utf-8");
   } else {
-    downloadBlob(JSON.stringify(rows, null, 2), `${base}.json`, "application/json;charset=utf-8");
+    downloadBlob(serializeAccountsJson(accounts, field), `${base}.json`, "application/json;charset=utf-8");
   }
 }
 
