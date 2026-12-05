@@ -33,8 +33,12 @@ export function usernameFromProfileUrl(input: unknown): string | null {
   try {
     const url = new URL(input.startsWith("http") ? input : `https://${input}`);
     if (!/(^|\.)instagram\.com$/i.test(url.hostname)) return null;
-    const first = url.pathname.split("/").filter(Boolean)[0];
-    if (!first || ["p", "reel", "reels", "stories", "explore", "accounts"].includes(first.toLowerCase())) return null;
+    const segments = url.pathname.split("/").filter(Boolean);
+    // Meta's HTML data exports use /_u/<username> profile links.
+    // Treating the first segment ("_u") as the username collapses every
+    // following account into one false account after deduplication.
+    const first = segments[0]?.toLowerCase() === "_u" ? segments[1] : segments[0];
+    if (!first || ["_u", "p", "reel", "reels", "stories", "explore", "accounts"].includes(first.toLowerCase())) return null;
     return normalizeUsername(first);
   } catch {
     return null;
