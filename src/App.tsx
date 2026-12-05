@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeftRight, ArrowRight, BarChart3, Check, ChevronDown, CloudUpload, Copy, Download, Filter, Heart, Info, LockKeyhole, Menu, Moon, Search, ShieldCheck, Sun, Users, UserRoundCheck, UserRoundX, UserPlus, X, Clock3, Trash2, ExternalLink, ListChecks, Upload } from "lucide-react";
-import { type InstarekhaAccount, type InstarekhaAnalysis } from "./lib/instarekha_analysis";
+import { deduplicateAccounts, type InstarekhaAccount, type InstarekhaAnalysis } from "./lib/instarekha_analysis";
 import { parseInstagramFiles } from "./features/import/instarekha_parser";
 import { diffAccounts } from "./lib/instarekha_snapshot";
 import { exportAccounts, exportReport } from "./features/export/instarekha_export";
@@ -179,7 +179,7 @@ function CategoryPage() {
   useEffect(()=>{setQuery("");setSort("asc");setFilter("all");setPage(1);setNotice("");},[category,direction]);
   if(!analysis)return <AnalyzerPage/>;
   const key=category||"pending";
-  const data:Record<string,InstarekhaAccount[]>={followers:analysis.followers,following:analysis.following,mutual:analysis.mutual,"not-following-back":analysis.notFollowingBack,"not-followed-back":analysis.youDontFollowBack,unique:analysis.unique,selection:analysis.unique.filter(a=>selected.includes(a.username)),"pending-incoming":analysis.pendingIncoming,"pending-outgoing":analysis.pendingOutgoing};
+  const data:Record<string,InstarekhaAccount[]>={followers:analysis.followers,following:analysis.following,mutual:analysis.mutual,"not-following-back":analysis.notFollowingBack,"not-followed-back":analysis.youDontFollowBack,unique:analysis.unique,selection:deduplicateAccounts([...analysis.unique,...analysis.pendingIncoming,...analysis.pendingOutgoing]).filter(a=>selected.includes(a.username)),"pending-incoming":analysis.pendingIncoming,"pending-outgoing":analysis.pendingOutgoing};
   let records=data[key]??[];
   if(key==="pending")records=[...analysis.pendingIncoming,...analysis.pendingOutgoing];
   const titles:Record<string,string>={followers:"All followers",following:"All following",mutual:"Mutual followers","not-following-back":"Not following back","not-followed-back":"You don't follow back",unique:"Unique accounts",selection:"Custom selection","pending":"Pending requests","pending-incoming":"Pending incoming requests","pending-outgoing":"Pending outgoing requests"};
