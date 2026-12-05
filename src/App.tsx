@@ -35,7 +35,22 @@ type AppContext = { analysis: InstarekhaAnalysis | null; setAnalysis: (value: In
 import { createContext, useContext } from "react";
 const AnalysisContext = createContext<AppContext | null>(null);
 function useAnalysis() { const value = useContext(AnalysisContext); if (!value) throw new Error("Analysis context missing"); return value; }
-function usePageMeta(title:string,description:string,path:string) { useEffect(()=>{document.title=`${title} | insta rekha`;const meta=document.querySelector('meta[name="description"]');if(meta)meta.setAttribute("content",description);const canonical=document.querySelector('link[rel="canonical"]');if(canonical)canonical.setAttribute("href",`https://instarekha.pages.dev${path}`);const ogTitle=document.querySelector('meta[property="og:title"]');if(ogTitle)ogTitle.setAttribute("content",`${title} | insta rekha`);const ogDescription=document.querySelector('meta[property="og:description"]');if(ogDescription)ogDescription.setAttribute("content",description);},[title,description,path]); }
+function usePageMeta(title:string,description:string,path:string) {
+  useEffect(()=>{
+    const canonicalUrl="https://instarekha.pages.dev"+path;
+    document.title=title+" | insta rekha";
+    const setMeta=(selector:string,value:string,attribute="content")=>{
+      const element=document.querySelector(selector);
+      if(element)element.setAttribute(attribute,value);
+    };
+    setMeta('meta[name="description"]',description);
+    setMeta('link[rel="canonical"]',canonicalUrl,"href");
+    setMeta('meta[property="og:title"]',title+" | insta rekha");
+    setMeta('meta[property="og:description"]',description);
+    setMeta('meta[property="og:url"]',canonicalUrl);
+    setMeta('meta[name="robots"]',path.startsWith("/analyze")?"noindex,nofollow":"index,follow");
+  },[title,description,path]);
+}
 function AdPlaceholder() { return <div className="ad-placeholder" aria-label="Advertisement placement reserved"><span>Advertisement</span></div>; }
 
 function Brand({compact=false}:{compact?:boolean}) {
