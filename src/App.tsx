@@ -201,7 +201,6 @@ function CategoryPage() {
   const allSelected=pageRecords.length>0&&pageRecords.every(a=>selected.includes(a.username));
   const toggle=(username:string)=>setSelected(old=>old.includes(username)?old.filter(v=>v!==username):[...old,username]);
   const selectVisible=()=>setSelected(old=>allSelected?old.filter(v=>!pageRecords.some(a=>a.username===v)):[...new Set([...old,...pageRecords.map(a=>a.username)])]);
-  const selectAllFiltered=()=>setSelected(old=>[...new Set([...old,...filtered.map(a=>a.username)])]);
   const copy=async(value:string)=>{
     const fallback=()=>{
       const field=document.createElement("textarea");
