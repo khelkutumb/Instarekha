@@ -163,9 +163,15 @@ export async function parseInstagramFiles(files: File[]): Promise<InstarekhaAnal
   const sources: ParsedSource[] = [];
   let totalSelectedBytes = 0;
   for (const file of files) {
+    const isZip = file.name.toLowerCase().endsWith(".zip");
+    const classification = isZip ? null : classifyExportPath(file.name);
+    // Ignore unrelated files selected alongside an export. They are not read,
+    // counted toward the processing budget, or sent through the parser.
+    if (!isZip && !classification) continue;
+
     totalSelectedBytes += file.size;
     if (totalSelectedBytes > MAX_ZIP_BYTES) throw new Error("The selected files exceed the 250 MB combined processing limit. For a large original Instagram archive, extract it on your device and select the followers/following JSON or HTML files.");
-    if (file.name.toLowerCase().endsWith(".zip")) {
+    if (isZip) {
       if (file.size > MAX_ZIP_BYTES) {
         throw new Error(`“${file.name}” is larger than the 250 MB ZIP limit. Extract the archive on your device and select only the followers/following JSON or HTML files.`);
       }
