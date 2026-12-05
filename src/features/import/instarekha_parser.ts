@@ -108,7 +108,8 @@ function extractRecordsFromHtml(source: string): InstarekhaAccount[] {
     if (!href) continue;
     try {
       const url = new URL(href, "https://www.instagram.com");
-      if (!/(^|\\.)instagram\\.com$/i.test(url.hostname)) continue;
+      const hostname = url.hostname.toLowerCase();
+      if (hostname !== "instagram.com" && hostname !== "www.instagram.com") continue;
       const segments = url.pathname.split("/").filter(Boolean);
       if (segments.length !== 2 || segments[0].toLowerCase() !== "_u") continue;
       const username = normalizeUsername(segments[1]);
