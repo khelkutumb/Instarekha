@@ -56,3 +56,25 @@ describe("Instagram export parser",()=>{
   ])).rejects.toThrow(/invalid or incomplete/);
  });
 });
+it("detects pending request files when the export includes them", async () => {
+  const pending = JSON.stringify([{ string_list_data: [{ value: "requester" }] }]);
+  const result = await parseInstagramFiles([
+    new File([followers], "followers_1.json"),
+    new File([following], "following.json"),
+    new File([pending], "follow_requests_you_received.json"),
+    new File([pending], "pending_follow_requests.json"),
+  ]);
+  expect(result.pendingIncomingAvailable).toBe(true);
+  expect(result.pendingOutgoingAvailable).toBe(true);
+  expect(result.pendingIncoming).toHaveLength(1);
+  expect(result.pendingOutgoing).toHaveLength(1);
+});
+
+it("rejects a selected file above the per-file size limit before reading it", async () => {
+  const oversized = new File([""], "followers_1.json");
+  Object.defineProperty(oversized, "size", { value: 100 * 1024 * 1024 + 1 });
+  await expect(parseInstagramFiles([
+    oversized,
+    new File([following], "following.json"),
+  ])).rejects.toThrow(/100 MB per-file limit/);
+});
