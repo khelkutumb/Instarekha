@@ -81,9 +81,16 @@ export function compareInstagramLists(input: {
   const followerMap = new Map(followers.map((account) => [account.username, account]));
   const followingMap = new Map(following.map((account) => [account.username, account]));
 
-  const mutual = followers.filter((account) => followingMap.has(account.username));
+  // For mutual accounts, retain the timestamp from the following export: it
+  // represents when the account was followed by the user, which is the most
+  // useful interpretation for "recently followed" sorting.
+  const mutual = followers
+    .filter((account) => followingMap.has(account.username))
+    .map((account) => followingMap.get(account.username)!);
   const notFollowingBack = following.filter((account) => !followerMap.has(account.username));
   const youDontFollowBack = followers.filter((account) => !followingMap.has(account.username));
+  // A unique account can appear in either source. Keep the newest available
+  // timestamp so recent/oldest sorting has the best information available.
   const unique = deduplicateAccounts([...followers, ...following]);
 
   return {
