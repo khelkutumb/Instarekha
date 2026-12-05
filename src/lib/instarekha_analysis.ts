@@ -12,6 +12,8 @@ export type InstarekhaAnalysis = {
   youDontFollowBack: InstarekhaAccount[];
   pendingIncoming: InstarekhaAccount[];
   pendingOutgoing: InstarekhaAccount[];
+  pendingIncomingAvailable: boolean;
+  pendingOutgoingAvailable: boolean;
   unique: InstarekhaAccount[];
   importedAt: string;
   warnings: string[];
@@ -64,6 +66,8 @@ export function compareInstagramLists(input: {
   following: InstarekhaAccount[];
   pendingIncoming?: InstarekhaAccount[];
   pendingOutgoing?: InstarekhaAccount[];
+  pendingIncomingAvailable?: boolean;
+  pendingOutgoingAvailable?: boolean;
   warnings?: string[];
 }): InstarekhaAnalysis {
   const followers = deduplicateAccounts(input.followers);
@@ -84,6 +88,8 @@ export function compareInstagramLists(input: {
     youDontFollowBack,
     pendingIncoming: deduplicateAccounts(input.pendingIncoming ?? []),
     pendingOutgoing: deduplicateAccounts(input.pendingOutgoing ?? []),
+    pendingIncomingAvailable: input.pendingIncomingAvailable ?? (input.pendingIncoming?.length ?? 0) > 0,
+    pendingOutgoingAvailable: input.pendingOutgoingAvailable ?? (input.pendingOutgoing?.length ?? 0) > 0,
     unique,
     importedAt: new Date().toISOString(),
     warnings: input.warnings ?? [],
