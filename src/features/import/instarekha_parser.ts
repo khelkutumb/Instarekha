@@ -42,15 +42,18 @@ function classifyExportPath(path: string): { kind: ExportKind; format: "json" | 
 function extractRecordsFromJson(value: unknown): InstarekhaAccount[] {
   const results: InstarekhaAccount[] = [];
   const visited = new Set<object>();
+  const pending: unknown[] = [value];
 
-  const visit = (node: unknown) => {
-    if (!node || typeof node !== "object") return;
-    if (visited.has(node as object)) return;
+  // Use an explicit stack so deeply nested, untrusted JSON cannot overflow
+  // the JavaScript call stack during traversal.
+  while (pending.length) {
+    const node = pending.pop();
+    if (!node || typeof node !== "object" || visited.has(node as object)) continue;
     visited.add(node as object);
 
     if (Array.isArray(node)) {
-      node.forEach(visit);
-      return;
+      for (let index = node.length - 1; index >= 0; index -= 1) pending.push(node[index]);
+      continue;
     }
 
     const record = node as Record<string, unknown>;
@@ -68,16 +71,14 @@ function extractRecordsFromJson(value: unknown): InstarekhaAccount[] {
           });
         }
       }
-      return;
+      continue;
     }
 
-    for (const child of Object.values(record)) visit(child);
-  };
+    for (const child of Object.values(record)) pending.push(child);
+  }
 
-  visit(value);
   return results;
 }
-
 function extractRecordsFromHtml(source: string): InstarekhaAccount[] {
   const parser = new DOMParser();
   const document = parser.parseFromString(source, "text/html");
