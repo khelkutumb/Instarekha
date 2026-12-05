@@ -21,13 +21,15 @@ const MAX_TOTAL_UNCOMPRESSED_BYTES = 250 * 1024 * 1024;
 const MAX_ARCHIVE_ENTRIES = 5000;
 
 function classifyExportPath(path: string): { kind: ExportKind; format: "json" | "html" } | null {
-  const name = path.split("/").pop()?.toLowerCase() ?? "";
+  const name = (path.split("/").pop()?.toLowerCase() ?? "").replace(/['’]/g, "");
   const extension = name.endsWith(".json") ? "json" : name.endsWith(".html") || name.endsWith(".htm") ? "html" : null;
   if (!extension) return null;
 
   if (/^followers(?:_\d+)?\.(json|html?)$/.test(name)) return { kind: "followers", format: extension };
   if (/^following(?:_\d+)?\.(json|html?)$/.test(name)) return { kind: "following", format: extension };
 
+  // Instagram has used apostrophes in these filenames (for example,
+  // follow_requests_you've_received.json). Strip them before matching.
   if (/(follow_requests_you_received|incoming.*(request|follow)|pending.*incoming)/.test(name)) {
     return { kind: "pendingIncoming", format: extension };
   }
@@ -113,24 +115,37 @@ async function readFile(file: File): Promise<ParsedSource | null> {
 }
 
 async function readZip(file: File): Promise<ParsedSource[]> {
-  const zip = await JSZip.loadAsync(file, { checkCRC32: true });
+  // Do not ask JSZip to eagerly CRC-check every entry before applying our
+  // archive limits. Each selected entry is still decoded and parsed below.
+  const zip = await JSZip.loadAsync(file);
   const entries = Object.values(zip.files).filter((entry) => !entry.dir);
   if (entries.length > MAX_ARCHIVE_ENTRIES) {
     throw new Error("This ZIP contains too many files. Extract it on your device and select the followers/following files manually.");
   }
 
-  const supported = entries.filter((entry) => classifyExportPath(entry.name));
+  // Check declared uncompressed sizes for every entry, not just recognised
+  // Instagram files. This prevents a ZIP containing a huge unrelated file
+  // from bypassing the archive budget.
   let totalBytes = 0;
-  const sources: ParsedSource[] = [];
-
-  for (const entry of supported) {
-    const classification = classifyExportPath(entry.name);
-    if (!classification) continue;
-    const uncompressedSize = (entry as unknown as { _data?: { uncompressedSize?: number } })._data?.uncompressedSize ?? 0;
-    totalBytes += uncompressedSize;
+  for (const entry of entries) {
+    const size = (entry as unknown as { _data?: { uncompressedSize?: number } })._data?.uncompressedSize;
+    if (typeof size !== "number" || !Number.isFinite(size) || size < 0) {
+      throw new Error("We couldn't safely verify the contents of this ZIP archive. Extract it on your device and select the followers/following files manually.");
+    }
+    if (size > MAX_FILE_BYTES) {
+      throw new Error("A file inside this ZIP is larger than the 100 MB per-file limit.");
+    }
+    totalBytes += size;
     if (totalBytes > MAX_TOTAL_UNCOMPRESSED_BYTES) {
       throw new Error("The extracted data is too large to process safely in one session.");
     }
+  }
+
+  const supported = entries.filter((entry) => classifyExportPath(entry.name));
+  const sources: ParsedSource[] = [];
+  for (const entry of supported) {
+    const classification = classifyExportPath(entry.name);
+    if (!classification) continue;
     sources.push({
       kind: classification.kind,
       path: entry.name,
@@ -156,7 +171,7 @@ export async function parseInstagramFiles(files: File[]): Promise<InstarekhaAnal
       try {
         sources.push(...await readZip(file));
       } catch (error) {
-        if (error instanceof Error && error.message.includes("too large")) throw error;
+        if (error instanceof Error && (error.message.includes("too large") || error.message.includes("100 MB") || error.message.includes("too many files") || error.message.includes("safely verify"))) throw error;
         throw new Error("We couldn't open this ZIP archive. Try extracting it on your device and selecting the JSON or HTML files manually.");
       }
     } else {
@@ -189,11 +204,8 @@ export async function parseInstagramFiles(files: File[]): Promise<InstarekhaAnal
   if (duplicateCounts.length) {
     warnings.push("Duplicate usernames were detected and removed: " + duplicateCounts.map((entry) => `${entry.count} in ${entry.kind}`).join(", ") + ".");
   }
-  if (sources.some((source) => source.path.toLowerCase().includes("followers_"))) {
-    // Instagram may split follower records across several numbered files.
-    const followerFiles = sources.filter((source) => source.kind === "followers").length;
-    if (followerFiles > 1) warnings.push(`Combined ${followerFiles} follower export files.`);
-  }
+  const followerFiles = sources.filter((source) => source.kind === "followers").length;
+  if (followerFiles > 1) warnings.push(`Combined ${followerFiles} follower export files.`);
   if (!sources.some((source) => source.kind === "pendingIncoming" || source.kind === "pendingOutgoing")) {
     warnings.push("Pending request data was not found in the selected export. Those categories are unavailable.");
   }
