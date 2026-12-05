@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowDownToLine, ArrowLeftRight, ArrowRight, BarChart3, Check, ChevronDown, CircleHelp,
@@ -142,7 +142,6 @@ function CategoryPage() {
   const {category="",direction=""}=useParams();
   const [query,setQuery]=useState(""),[sort,setSort]=useState("asc"),[filter,setFilter]=useState("all"),[selected,setSelected]=useState<string[]>([]);
   const [notice,setNotice]=useState("");
-  const navigate=useNavigate();
   if(!analysis)return <AnalyzerPage/>;
   const key=category||"pending";
   const data:Record<string,InstarekhaAccount[]>={followers:analysis.followers,following:analysis.following,mutual:analysis.mutual,"not-following-back":analysis.notFollowingBack,"not-followed-back":analysis.youDontFollowBack,unique:analysis.unique,"pending-incoming":analysis.pendingIncoming,"pending-outgoing":analysis.pendingOutgoing};
@@ -180,7 +179,7 @@ function ComparisonPage({analysis}:{analysis:InstarekhaAnalysis}) {
 }
 
 function ContentPage({title,description,path}:{title:string;description:string;path:string}) {
-  const content:Record<string,React.ReactNode>={
+  const content:Record<string,ReactNode>={
     "/how-it-works":<><h2>1. Download your Instagram information</h2><p>Request an export from Accounts Center. Choose JSON where available and include followers and following information.</p><h2>2. Select your export files</h2><p>Upload the ZIP archive or select the extracted followers and following files. The analyzer looks for supported file names and structures.</p><h2>3. Review your relationships</h2><p>We normalize usernames, remove duplicates and compare the two lists in your browser. You can search, select, copy and export results.</p><h2>4. Keep or clear your results</h2><p>Results remain in the current page session. Use Reset and Delete Data to clear the analysis.</p></>,
     "/guides/download-instagram-data":<><ol><li>Open Instagram and go to your profile.</li><li>Open the menu and select Accounts Center.</li><li>Choose Your information and permissions.</li><li>Select Download your information.</li><li>Request a download that includes followers and following information.</li><li>Choose JSON as the format when available. HTML is supported for compatible exports.</li><li>Download the archive, then upload the ZIP or extracted files to insta rekha.</li></ol><p>Instagram may change the names or layout of these settings. Make sure the export includes both followers and following lists.</p></>,
     "/guides/followers-vs-following":<><h2>Followers</h2><p>Accounts listed as following you in the export.</p><h2>Following</h2><p>Accounts you follow, according to the export.</p><h2>Mutual followers</h2><p>Accounts that appear in both lists.</p><h2>Not following back</h2><p>Accounts in your following list but not in your followers list.</p><h2>You don't follow back</h2><p>Accounts in your followers list but not in your following list.</p></>,
