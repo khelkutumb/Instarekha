@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest";
+import {
+  compareInstagramLists,
+  normalizeUsername,
+  usernameFromProfileUrl,
+  type InstarekhaAccount,
+} from "./instarekha_analysis";
+
+const accounts = (names: string[]): InstarekhaAccount[] =>
+  names.map((username) => ({ username, profileUrl: `https://www.instagram.com/${username}/` }));
+
+describe("instarekha username normalization", () => {
+  it("trims @ signs, whitespace and case", () => {
+    expect(normalizeUsername("  @Anime.Vibes  ")).toBe("anime.vibes");
+  });
+
+  it("rejects malformed usernames", () => {
+    expect(normalizeUsername("not a username")).toBeNull();
+    expect(normalizeUsername("")).toBeNull();
+  });
+
+  it("extracts usernames only from Instagram profile URLs", () => {
+    expect(usernameFromProfileUrl("https://www.instagram.com/Example_User/")).toBe("example_user");
+    expect(usernameFromProfileUrl("https://example.com/Example_User")).toBeNull();
+  });
+});
+
+describe("instarekha relationship calculations", () => {
+  it("calculates mutual, not-following-back and you-dont-follow-back correctly", () => {
+    const result = compareInstagramLists({
+      followers: accounts(["alice", "bob", "charlie"]),
+      following: accounts(["alice", "bob", "david"]),
+    });
+    expect(result.mutual.map((item) => item.username)).toEqual(["alice", "bob"]);
+    expect(result.notFollowingBack.map((item) => item.username)).toEqual(["david"]);
+    expect(result.youDontFollowBack.map((item) => item.username)).toEqual(["charlie"]);
+    expect(result.unique).toHaveLength(4);
+  });
+
+  it("removes duplicates and case variants", () => {
+    const result = compareInstagramLists({
+      followers: accounts(["Alice", "alice", "BOB"]),
+      following: accounts(["bob"]),
+    });
+    expect(result.followers).toHaveLength(2);
+    expect(result.mutual).toHaveLength(1);
+  });
+
+  it("keeps pending request categories separate", () => {
+    const result = compareInstagramLists({
+      followers: accounts(["alice"]),
+      following: accounts(["bob"]),
+      pendingIncoming: accounts(["carol"]),
+    });
+    expect(result.pendingIncoming.map((item) => item.username)).toEqual(["carol"]);
+    expect(result.pendingOutgoing).toHaveLength(0);
+  });
+});
