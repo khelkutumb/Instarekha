@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest";
+import JSZip from "jszip";
+import { parseInstagramFiles } from "./instarekha_parser";
+
+const followers = JSON.stringify([{string_list_data:[{value:"alice",href:"https://www.instagram.com/alice/",timestamp:1700000000}]},{string_list_data:[{value:"bob",href:"https://www.instagram.com/bob/"}]}]);
+const following = JSON.stringify({relationships_following:[{string_list_data:[{value:"alice",href:"https://www.instagram.com/alice/"}]},{string_list_data:[{value:"carol",href:"https://www.instagram.com/carol/"}]}]});
+
+describe("Instagram export parser",()=>{
+ it("parses follower and following JSON files",async()=>{
+  const result=await parseInstagramFiles([
+   new File([followers],"followers_1.json",{type:"application/json"}),
+   new File([following],"following.json",{type:"application/json"})
+  ]);
+  expect(result.followers.map(a=>a.username)).toEqual(["alice","bob"]);
+  expect(result.following.map(a=>a.username)).toEqual(["alice","carol"]);
+  expect(result.mutual.map(a=>a.username)).toEqual(["alice"]);
+  expect(result.notFollowingBack.map(a=>a.username)).toEqual(["carol"]);
+  expect(result.youDontFollowBack.map(a=>a.username)).toEqual(["bob"]);
+ });
+ it("combines split follower JSON files",async()=>{
+  const result=await parseInstagramFiles([
+   new File([followers],"followers_1.json"),
+   new File([JSON.stringify([{string_list_data:[{value:"dana"}]}])],"followers_2.json"),
+   new File([following],"following.json")
+  ]);
+  expect(result.followers.map(a=>a.username)).toEqual(["alice","bob","dana"]);
+  expect(result.warnings.some(w=>w.includes("Combined 2"))).toBe(true);
+ });
+ it("parses compatible HTML exports without executing markup",async()=>{
+  const html='<html><body><a href="https://www.instagram.com/alice/">alice</a><a href="https://www.instagram.com/bob/">bob</a><script>window.__bad=true</script></body></html>';
+  const result=await parseInstagramFiles([
+   new File([html],"followers.html",{type:"text/html"}),
+   new File(['<a href="https://www.instagram.com/alice/">alice</a>'],"following.html",{type:"text/html"})
+  ]);
+  expect(result.followers.map(a=>a.username)).toEqual(["alice","bob"]);
+  expect(result.mutual.map(a=>a.username)).toEqual(["alice"]);
+  expect((window as Window & {__bad?:boolean}).__bad).toBeUndefined();
+ });
+ it("reads ZIP archives in the browser",async()=>{
+  const zip=new JSZip();
+  zip.file("connections/followers_and_following/followers_1.json",followers);
+  zip.file("connections/followers_and_following/following.json",following);
+  const blob=await zip.generateAsync({type:"blob"});
+  const file=new File([blob],"instagram-export.zip",{type:"application/zip"});
+  const result=await parseInstagramFiles([file]);
+  expect(result.followers).toHaveLength(2);
+  expect(result.following).toHaveLength(2);
+ });
+ it("reports missing required files",async()=>{
+  await expect(parseInstagramFiles([new File(["[]"],"followers_1.json")])).rejects.toThrow(/Both followers and following/);
+ });
+ it("rejects invalid JSON",async()=>{
+  await expect(parseInstagramFiles([
+   new File(["{"],"followers_1.json"),
+   new File([following],"following.json")
+  ])).rejects.toThrow(/invalid or incomplete/);
+ });
+});
