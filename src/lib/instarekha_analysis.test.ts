@@ -27,6 +27,12 @@ describe("instarekha username normalization", () => {
     expect(usernameFromProfileUrl("https://www.instagram.com/Example_User/")).toBe("example_user");
     expect(usernameFromProfileUrl("https://example.com/Example_User")).toBeNull();
   });
+
+  it("extracts usernames from Instagram HTML export /_u/<username> links", () => {
+    expect(usernameFromProfileUrl("https://www.instagram.com/_u/Example_User")).toBe("example_user");
+    expect(usernameFromProfileUrl("https://www.instagram.com/_u/another.account/")).toBe("another.account");
+    expect(usernameFromProfileUrl("https://www.instagram.com/_u/")).toBeNull();
+  });
 });
 
 describe("instarekha relationship calculations", () => {
