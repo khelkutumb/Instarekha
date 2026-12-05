@@ -37,6 +37,22 @@ describe("insta rekha navigation", () => {
     expect(screen.getByRole("heading", { name: "Analyze your followers" })).toBeInTheDocument();
   });
 
+  it("keeps selected pending-request accounts in the custom selection", async () => {
+    const { container } = renderApp();
+    const input = container.querySelector('input[type="file"]');
+    expect(input).not.toBeNull();
+    const followers = new File([JSON.stringify([{ string_list_data: [{ value: "alice" }] }])], "followers_1.json");
+    const following = new File([JSON.stringify([{ string_list_data: [{ value: "bob" }] }])], "following.json");
+    const incoming = new File([JSON.stringify([{ string_list_data: [{ value: "requester" }] }])], "follow_requests_you've_received.json");
+    fireEvent.change(input!, { target: { files: [followers, following, incoming] } });
+    expect(await screen.findByText("Analysis completed")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("link", { name: /View results/ }));
+    fireEvent.click(await screen.findByRole("link", { name: "Incoming requests" }));
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Select requester" }));
+    fireEvent.click(screen.getByRole("link", { name: /Custom selection/ }));
+    expect(await screen.findByText("requester")).toBeInTheDocument();
+  });
+
   it("renders a real not-found page for unknown routes", () => {
     renderApp("/this-route-does-not-exist");
     expect(screen.getByRole("heading", { name: "We couldn't find that page." })).toBeInTheDocument();
