@@ -24,7 +24,7 @@ const contentPages = [
   {path:"/guides/followers-vs-following",title:"Followers vs following",description:"Learn what each relationship category means and how the comparison works."},
   {path:"/privacy-security",title:"Privacy and security",description:"Your Instagram export stays in your browser. We do not ask for your password."},
   {path:"/faq",title:"Frequently asked questions",description:"Answers about exports, snapshots, accuracy and privacy."},
-  {path:"/about",title:"About",description:"A simple, privacy-first tool for understanding your Instagram connections."},
+  {path:"/about",title:"About Instarekha",description:"A simple, privacy-first tool for understanding your Instagram connections."},
   {path:"/contact",title:"Contact",description:"Get in touch with the Instarekha team."},
   {path:"/privacy-policy",title:"Privacy policy",description:"How the website handles information and privacy."},
   {path:"/terms",title:"Terms and conditions",description:"Terms for using Instarekha."},
@@ -40,14 +40,14 @@ function useAnalysis() { const value = useContext(AnalysisContext); if (!value) 
 function usePageMeta(title:string,description:string,path:string) {
   useEffect(()=>{
     const canonicalUrl="https://instarekha.pages.dev"+path;
-    document.title=path==="/"?"Instarekha | Instagram Followers Analyzer":title+" | Instarekha";
+    document.title=path==="/"?"Instarekha | Instagram Followers Analyzer":title==="About Instarekha"?title:title+" | Instarekha";
     const setMeta=(selector:string,value:string,attribute="content")=>{
       const element=document.querySelector(selector);
       if(element)element.setAttribute(attribute,value);
     };
     setMeta('meta[name="description"]',description);
     setMeta('link[rel="canonical"]',canonicalUrl,"href");
-    setMeta('meta[property="og:title"]',path==="/"?"Instarekha | Instagram Followers Analyzer":title+" | Instarekha");
+    setMeta('meta[property="og:title"]',path==="/"?"Instarekha | Instagram Followers Analyzer":title==="About Instarekha"?title:title+" | Instarekha");
     setMeta('meta[property="og:description"]',description);
     setMeta('meta[property="og:url"]',canonicalUrl);
     setMeta('meta[name="robots"]',path.startsWith("/analyze")||path==="/404"?"noindex,nofollow":"index,follow");
