@@ -35,7 +35,7 @@
 /* Adsterra placements: confined to public information pages. */
 .ad-slot{display:flex;flex-direction:column;align-items:center;gap:7px;margin:28px auto;padding:10px;max-width:100%;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:var(--surface-soft)}
 .ad-slot-label{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
-.ad-slot-frame{display:flex;justify-content:center;align-items:center;max-width:100%;min-height:50px;overflow:hidden}
+.ad-slot-frame{display:flex;justify-content:center;align-items:center;max-width:100%;min-height:50px;overflow:hidden}.ad-slot-frame iframe{max-width:100%;}
 .ad-slot-native{min-height:130px}
 .ad-slot-468x60 .ad-slot-frame{width:min(468px,100%);min-height:60px}
 .ad-slot-160x300 .ad-slot-frame{width:160px;min-height:300px}
