@@ -30,3 +30,18 @@
 .file-input-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .file-picker-button{cursor:pointer}
 .file-picker-button[aria-disabled="true"]{opacity:.55;pointer-events:none}
+
+
+/* Adsterra placements: confined to public information pages. */
+.ad-slot{display:flex;flex-direction:column;align-items:center;gap:7px;margin:28px auto;padding:10px;max-width:100%;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:var(--surface-soft)}
+.ad-slot-label{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.ad-slot-frame{display:flex;justify-content:center;align-items:center;max-width:100%;min-height:50px;overflow:hidden}
+.ad-slot-native{min-height:130px}
+.ad-slot-468x60 .ad-slot-frame{width:min(468px,100%);min-height:60px}
+.ad-slot-160x300 .ad-slot-frame{width:160px;min-height:300px}
+.ad-slot-320x50 .ad-slot-frame{width:min(320px,100%);min-height:50px}
+.ad-slot-160x600 .ad-slot-frame{width:160px;min-height:600px}
+.ad-slot-300x250 .ad-slot-frame{width:min(300px,100%);min-height:250px}
+.ad-slot-728x90 .ad-slot-frame{width:min(728px,100%);min-height:90px}
+.footer-links a[rel~="sponsored"]{font-weight:650}
+@media(max-width:760px){.ad-slot-160x600 .ad-slot-frame{min-height:300px}.ad-slot{margin:20px auto;padding:8px}}
