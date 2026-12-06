@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
+/* global require, __dirname, process, console, Buffer */
 const fs = require("node:fs");
 const path = require("node:path");
 
