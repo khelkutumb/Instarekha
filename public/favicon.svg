@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Instarekha logo mark">
+  <rect width="160" height="160" rx="28" fill="#fff"/>
+  <g fill="none" stroke="#111111" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M36 39 92 26c15-4 29 7 29 22 0 9-4 16-11 22" stroke-width="10"/>
+    <path d="M28 58 22 99c-2 15 9 27 24 27h56c14 0 25-11 25-25V62" stroke-width="11"/>
+    <circle cx="73" cy="82" r="20" stroke-width="10"/>
+    <circle cx="105" cy="57" r="5" fill="#111111" stroke="none"/>
+    <path d="M18 117c17 14 49 13 76 2 26-11 43-29 50-51" stroke-width="8"/>
+  </g>
+  <g fill="#111111">
+    <rect x="35" y="101" width="12" height="25" rx="3"/>
+    <rect x="53" y="91" width="12" height="35" rx="3"/>
+    <rect x="71" y="78" width="12" height="48" rx="3"/>
+  </g>
+</svg>

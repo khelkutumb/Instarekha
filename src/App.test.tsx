@@ -13,7 +13,7 @@ function renderApp(path = "/") {
   return render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>);
 }
 
-describe("insta rekha navigation", () => {
+describe("Instarekha navigation", () => {
   it("does not close the mobile menu when a guide dropdown is opened", () => {
     renderApp();
     const nav = screen.getByRole("navigation", { name: "Main navigation" });
@@ -122,7 +122,7 @@ describe("insta rekha navigation", () => {
       ["/guides/followers-vs-following", "Followers vs following"],
       ["/privacy-security", "Privacy and security"],
       ["/faq", "Frequently asked questions"],
-      ["/about", "About insta rekha"],
+      ["/about", "About Instarekha"],
       ["/contact", "Contact"],
       ["/privacy-policy", "Privacy policy"],
       ["/terms", "Terms and conditions"],
