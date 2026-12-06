@@ -35,7 +35,7 @@ export function PublicAdScripts() {
 
 export function AdUnit({ unit }: { unit: AdUnitName }) {
   useEffect(() => {
-    const host = document.getElementById("instarekha-ad-" + unit);
+    const host = document.getElementById(unit === "native" ? "instarekha-ad-" + unit : "instarekha-ad-frame-" + unit);
     if (!host) return;
     if (unit === "native") {
       const script = appendScript(host, "https://bicea.org/21/e9a32064f3db26f6bc3b44177aa62d7f");
@@ -61,7 +61,7 @@ export function AdUnit({ unit }: { unit: AdUnitName }) {
       <span className="ad-slot-label">Advertisement</span>
       {unit === "native"
         ? <div id="container-e9a32064f3db26f6bc3b44177aa62d7f" className="ad-slot-frame" />
-        : <div id={"instarekha-ad-" + unit} className="ad-slot-frame" />}
+        : <div id={"instarekha-ad-frame-" + unit} className="ad-slot-frame" />}
     </aside>
   );
 }
