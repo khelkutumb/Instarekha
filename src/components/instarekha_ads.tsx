@@ -43,17 +43,20 @@ export function AdUnit({ unit }: { unit: AdUnitName }) {
       return () => { script.remove(); host.replaceChildren(); };
     }
     const config = iframeUnits[unit];
-    const options = document.createElement("script");
-    options.text = "var atOptions = " + JSON.stringify({
+    const adWindow = window as Window & { atOptions?: Record<string, unknown> };
+    adWindow.atOptions = {
       key: config.key,
       format: "iframe",
       height: config.height,
       width: config.width,
       params: {},
-    }) + ";";
-    host.appendChild(options);
+    };
     const loader = appendScript(host, "https://bicea.org/22/" + config.key);
-    return () => { loader.remove(); host.replaceChildren(); };
+    return () => {
+      loader.remove();
+      host.replaceChildren();
+      if (adWindow.atOptions?.key === config.key) delete adWindow.atOptions;
+    };
   }, [unit]);
 
   return (
