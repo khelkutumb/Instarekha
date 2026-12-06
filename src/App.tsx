@@ -39,7 +39,8 @@ const AnalysisContext = createContext<AppContext | null>(null);
 function useAnalysis() { const value = useContext(AnalysisContext); if (!value) throw new Error("Analysis context missing"); return value; }
 function usePageMeta(title:string,description:string,path:string) {
   useEffect(()=>{
-    const canonicalUrl="https://instarekha.pages.dev"+path;
+    const canonicalPath=path==="/"?"/":path.replace(/\\/+$/u,"")+"/";
+    const canonicalUrl="https://instarekha.pages.dev"+canonicalPath;
     document.title=path==="/"?"Instarekha | Instagram Followers Analyzer":title==="About Instarekha"?title:title+" | Instarekha";
     const setMeta=(selector:string,value:string,attribute="content")=>{
       const element=document.querySelector(selector);
@@ -50,7 +51,7 @@ function usePageMeta(title:string,description:string,path:string) {
     setMeta('meta[property="og:title"]',path==="/"?"Instarekha | Instagram Followers Analyzer":title==="About Instarekha"?title:title+" | Instarekha");
     setMeta('meta[property="og:description"]',description);
     setMeta('meta[property="og:url"]',canonicalUrl);
-    setMeta('meta[name="robots"]',path.startsWith("/analyze")||path==="/404"?"noindex,nofollow":"index,follow");
+    setMeta('meta[name="robots"]',path.startsWith("/analyze")||path==="/404"?"noindex,nofollow":"index,follow,max-image-preview:large");
   },[title,description,path]);
 }
 
