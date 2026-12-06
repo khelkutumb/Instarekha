@@ -39,6 +39,7 @@ export function AdUnit({ unit }: { unit: AdUnitName }) {
     if (!host) return;
     if (unit === "native") {
       const script = appendScript(host, "https://bicea.org/21/e9a32064f3db26f6bc3b44177aa62d7f");
+      script.setAttribute("fetchpriority", "high");
       return () => { script.remove(); host.replaceChildren(); };
     }
     const config = iframeUnits[unit];
@@ -56,10 +57,10 @@ export function AdUnit({ unit }: { unit: AdUnitName }) {
   }, [unit]);
 
   return (
-    <aside className={"ad-slot ad-slot-" + unit} aria-label="Advertisement">
+    <aside id={"instarekha-ad-" + unit} className={"ad-slot ad-slot-" + unit} aria-label="Advertisement">
       <span className="ad-slot-label">Advertisement</span>
       {unit === "native"
-        ? <div id="container-e9a32064f3db26f6bc3b44177aa62d7f" />
+        ? <div id="container-e9a32064f3db26f6bc3b44177aa62d7f" className="ad-slot-frame" />
         : <div id={"instarekha-ad-" + unit} className="ad-slot-frame" />}
     </aside>
   );
