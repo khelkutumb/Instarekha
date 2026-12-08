@@ -73,7 +73,7 @@ const escapeHtml = (value) => String(value).replaceAll("&", "&amp;").replaceAll(
 function setTag(html, regex, replacement) {
   return regex.test(html) ? html.replace(regex, replacement) : html.replace("</head>", replacement + "\n</head>");
 }
-const sitemapLocations = [...sitemap.matchAll(/<loc>([^<]+)<\\/loc>/gu)].map((match) => match[1].trim());
+const sitemapLocations = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/gu)].map((match) => match[1].trim());
 if (!sitemapLocations.length) throw new Error("Sitemap contains no URLs; refusing to prerender an empty site.");
 const paths = sitemapLocations.map((location) => {
   const url = new URL(location);
@@ -81,9 +81,9 @@ const paths = sitemapLocations.map((location) => {
     throw new Error("Sitemap URL must use the canonical HTTPS origin without query or hash: " + location);
   }
   const pathname = url.pathname;
-  const canonical = pathname === "/" ? "/" : pathname.replace(/\\/+$/u, "") + "/";
+  const canonical = pathname === "/" ? "/" : pathname.replace(/\/+$/u, "") + "/";
   if (pathname !== canonical) throw new Error("Sitemap URL must use the canonical trailing-slash path: " + location);
-  return pathname === "/" ? "/" : pathname.replace(/\\/+$/u, "");
+  return pathname === "/" ? "/" : pathname.replace(/\/+$/u, "");
 });
 if (new Set(paths).size !== paths.length) throw new Error("Sitemap contains duplicate routes.");
 const sitemapPathSet = new Set(paths);
