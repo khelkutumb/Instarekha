@@ -73,8 +73,27 @@ const escapeHtml = (value) => String(value).replaceAll("&", "&amp;").replaceAll(
 function setTag(html, regex, replacement) {
   return regex.test(html) ? html.replace(regex, replacement) : html.replace("</head>", replacement + "\n</head>");
 }
-const paths = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/gu)].map(match => { const pathname = new URL(match[1]).pathname; return pathname === "/" ? "/" : pathname.replace(/\/+$/u, ""); });
-if (!paths.length) throw new Error("Sitemap contains no URLs; refusing to prerender an empty site.");
+const sitemapLocations = [...sitemap.matchAll(/<loc>([^<]+)<\\/loc>/gu)].map((match) => match[1].trim());
+if (!sitemapLocations.length) throw new Error("Sitemap contains no URLs; refusing to prerender an empty site.");
+const paths = sitemapLocations.map((location) => {
+  const url = new URL(location);
+  if (url.protocol !== "https:" || url.origin !== origin || url.search || url.hash) {
+    throw new Error("Sitemap URL must use the canonical HTTPS origin without query or hash: " + location);
+  }
+  const pathname = url.pathname;
+  const canonical = pathname === "/" ? "/" : pathname.replace(/\\/+$/u, "") + "/";
+  if (pathname !== canonical) throw new Error("Sitemap URL must use the canonical trailing-slash path: " + location);
+  return pathname === "/" ? "/" : pathname.replace(/\\/+$/u, "");
+});
+if (new Set(paths).size !== paths.length) throw new Error("Sitemap contains duplicate routes.");
+const sitemapPathSet = new Set(paths);
+const metadataPaths = Object.keys(pages);
+const missingMetadata = paths.filter((route) => !pages[route]);
+const unlistedMetadata = metadataPaths.filter((route) => !sitemapPathSet.has(route));
+if (missingMetadata.length) throw new Error("Sitemap routes without page metadata: " + missingMetadata.join(", "));
+if (unlistedMetadata.length) throw new Error("Public page metadata missing from the sitemap: " + unlistedMetadata.join(", "));
+const uniqueTitles = new Set(Object.values(pages).map((page) => page.title));
+if (uniqueTitles.size !== metadataPaths.length) throw new Error("Public page titles must be unique.");
 for (const path of paths) {
   const page = pages[path];
   if (!page) throw new Error("Sitemap route has no public page metadata: " + path);
